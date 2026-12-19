@@ -139,6 +139,34 @@ export type MentorStats = {
   lessons_published: number;
 };
 
+/** Visão lesson_catalog: aula ativa pronta para o catálogo (uma consulta). */
+export type LessonCatalogItem = Omit<Lesson, "meeting_url" | "is_active" | "updated_at"> & {
+  mentor_name: string;
+  mentor_avatar_url: string | null;
+  mentor_level: AccountLevel;
+  mentor_avg_rating: number;
+  mentor_review_count: number;
+  category_slug: string;
+  category_name: string;
+  category_icon: string;
+  next_slot_at: string | null;
+  open_slots: number;
+};
+
+/** Visão conversation_list: conversa com a outra pessoa, última mensagem e não lidas. */
+export type ConversationListItem = {
+  id: string;
+  last_message_at: string;
+  created_at: string;
+  other_id: string;
+  other_name: string;
+  other_avatar_url: string | null;
+  last_body: string | null;
+  last_sender_id: string | null;
+  last_created_at: string | null;
+  unread: number;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -162,6 +190,8 @@ export type Database = {
     Views: {
       user_balances: { Row: { user_id: string; balance: number }; Relationships: [] };
       mentor_stats: { Row: MentorStats; Relationships: [] };
+      lesson_catalog: { Row: LessonCatalogItem; Relationships: [] };
+      conversation_list: { Row: ConversationListItem; Relationships: [] };
     };
     Functions: {
       book_slot: { Args: { p_slot_id: string; p_format?: LessonFormat; p_questions?: string }; Returns: string };
