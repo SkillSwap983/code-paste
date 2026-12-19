@@ -7,14 +7,13 @@ import type {
   AccountLevel,
   Booking,
   Category,
-  Conversation,
-  Lesson,
+  ConversationListItem,
+  LessonCatalogItem,
   MentorStats,
   Message,
   PointKind,
   PointTransaction,
   Profile,
-  Review,
   UserSkill,
 } from "@/types/database";
 import type { MyBookingVM } from "./bookings-screen";
@@ -101,72 +100,53 @@ export function toHistoryItemVM(t: PointTransaction): HistoryItemVM {
 
 /* ---------- Aulas ---------- */
 
-type Mentor = {
-  id: string;
-  full_name: string;
-  avatar_url: string | null;
-  account_level: AccountLevel;
-  avg_rating: number;
-  review_count: number;
-};
-type LessonLike = Lesson & { mentor: Mentor | null; category: Category | null };
-
 export function toCategoryVM(c: Category): CategoryVM {
   return { slug: c.slug, name: c.name, emoji: categoryEmoji(c.slug) };
 }
 
-export function toInstructorVM(m: Mentor, headline = "", students = 0): InstructorVM {
+function instructorOf(l: LessonCatalogItem, headline: string, students = 0): InstructorVM {
   return {
-    id: m.id,
-    name: m.full_name || "Mentor",
+    id: l.mentor_id,
+    name: l.mentor_name || "Mentor",
     headline,
-    avatarUrl: m.avatar_url,
-    rating: Number(m.avg_rating) || 0,
-    reviewsCount: m.review_count,
+    avatarUrl: l.mentor_avatar_url,
+    rating: Number(l.mentor_avg_rating) || 0,
+    reviewsCount: l.mentor_review_count,
     students,
-    level: m.account_level,
+    level: l.mentor_level,
   };
 }
 
-export function toClassVM(l: LessonLike, students = 0): ClassVM {
-  const mentor: Mentor = l.mentor ?? {
-    id: l.mentor_id,
-    full_name: "Mentor",
-    avatar_url: null,
-    account_level: "basico",
-    avg_rating: 0,
-    review_count: 0,
-  };
+export function toClassVM(l: LessonCatalogItem, students = 0): ClassVM {
   return {
     id: l.id,
     title: l.title,
     level: l.level,
     points: l.price_points,
     durationMin: l.duration_minutes,
-    category: l.category?.name ?? "",
-    rating: Number(mentor.avg_rating) || 0,
-    reviewsCount: mentor.review_count,
-    instructor: toInstructorVM(mentor, l.category?.name ?? "", students),
+    category: l.category_name,
+    rating: Number(l.mentor_avg_rating) || 0,
+    reviewsCount: l.mentor_review_count,
+    instructor: instructorOf(l, l.category_name, students),
     description: l.description || undefined,
     outcomes: l.topics?.length ? l.topics : undefined,
   };
 }
 
 /** Mentores únicos das aulas, com as categorias que ensinam como subtítulo. Ordena pela nota. */
-export function instructorsFromLessons(lessons: LessonLike[]): InstructorVM[] {
-  const byId = new Map<string, { mentor: Mentor; cats: Set<string> }>();
+export function instructorsFromLessons(lessons: LessonCatalogItem[]): InstructorVM[] {
+  const byId = new Map<string, { lesson: LessonCatalogItem; cats: Set<string> }>();
   for (const l of lessons) {
-    if (!l.mentor) continue;
-    const entry = byId.get(l.mentor.id) ?? { mentor: l.mentor, cats: new Set<string>() };
-    if (l.category) entry.cats.add(l.category.name);
-    byId.set(l.mentor.id, entry);
+    const entry = byId.get(l.mentor_id) ?? { lesson: l, cats: new Set<string>() };
+    entry.cats.add(l.category_name);
+    byId.set(l.mentor_id, entry);
   }
   return [...byId.values()]
-    .map(({ mentor, cats }) => toInstructorVM(mentor, [...cats].join(" · ")))
+    .map(({ lesson, cats }) => instructorOf(lesson, [...cats].join(" · ")))
     .sort((a, b) => b.rating - a.rating || b.reviewsCount - a.reviewsCount);
 }
 
-export function toReviewVM(r: Review & { reviewer_name: string }): ReviewVM {
+export function toReviewVM(r: { id: string; rating: number; comment: string; reviewer_name: string }): ReviewVM {
   return { id: r.id, author: r.reviewer_name || "Aprendiz", rating: r.rating, text: r.comment };
 }
 
@@ -232,19 +212,12 @@ export function chatTimeLabel(iso: string, now: Date = new Date()) {
   return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
 }
 
-type ConversationLike = Conversation & {
-  other: { id: string; full_name: string; avatar_url: string | null } | null;
-  last_message: Pick<Message, "body" | "sender_id" | "created_at"> | null;
-  unread: number;
-};
-
-export function toConversationVM(c: ConversationLike, myId: string): ConversationVM {
-  const last = c.last_message;
+export function toConversationVM(c: ConversationListItem, myId: string): ConversationVM {
   return {
     id: c.id,
-    with: { name: c.other?.full_name || "Usuário", avatarUrl: c.other?.avatar_url },
-    lastMessage: last ? `${last.sender_id === myId ? "Você: " : ""}${last.body}` : "Conversa iniciada",
-    lastAt: chatTimeLabel(last?.created_at ?? c.last_message_at),
+    with: { name: c.other_name || "Usuário", avatarUrl: c.other_avatar_url },
+    lastMessage: c.last_body ? `${c.last_sender_id === myId ? "Você: " : ""}${c.last_body}` : "Conversa iniciada",
+    lastAt: chatTimeLabel(c.last_created_at ?? c.last_message_at),
     unread: c.unread,
   };
 }
