@@ -47,7 +47,8 @@ serviço; nenhuma chave entra no repositório. Faça na ordem.
 2. **E-mail (obrigatório antes de chamar usuários reais):** o envio padrão do Supabase só entrega para
    os membros da equipe do projeto e com limite de poucos e-mails por hora. Para o link mágico chegar
    em qualquer pessoa, configure um SMTP gratuito em Authentication > Emails > SMTP Settings
-   (ex.: Brevo, 300 e-mails/dia grátis, basta verificar um e-mail remetente).
+   O projeto não tem domínio próprio; a escolha do provedor está com o SkSw (opções: Gmail do projeto com
+   senha de app, ~500 e-mails/dia, ou Brevo grátis, 300/dia). O mesmo SMTP serve para os avisos do app.
 3. Google (opcional): Providers > Google, com um OAuth Client do Google Cloud (grátis).
 
 ## 4. Conferir
@@ -67,4 +68,4 @@ PWA). O CI faz o mesmo em todo PR. Os testes nunca tocam no Supabase de produç�
 | --- | --- | --- |
 | Supabase | Pausa após 7 dias sem uso; 500 MB de banco | O workflow `supabase-keepalive` faz uma leitura a cada 3 dias |
 | Vercel Hobby | Uso não comercial; 100 GB de banda/mês | Suficiente para o teste com usuários |
-| Brevo | 300 e-mails/dia | Um login = um e-mail |
+| SMTP (Gmail ou Brevo) | ~500 ou 300 e-mails/dia | Um login = um e-mail |

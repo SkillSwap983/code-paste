@@ -28,6 +28,7 @@ test.describe("Login", () => {
   test("link inválido mostra aviso em português", async ({ page }) => {
     await page.goto("/auth/callback?code=codigo-que-nao-existe");
     await expect(page).toHaveURL(/\/entrar\?erro=link-invalido/);
-    await expect(page.getByRole("alert")).toHaveText("O link expirou ou é inválido. Peça um novo.");
+    // o build de produção do Next também tem um role="alert" (anunciador de rotas), por isso o filtro
+    await expect(page.getByRole("alert").filter({ hasText: "O link expirou ou é inválido. Peça um novo." })).toBeVisible();
   });
 });
