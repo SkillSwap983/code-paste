@@ -137,7 +137,7 @@ select pg_temp.check(public.recompute_account_level('00000000-0000-0000-0000-000
 insert into public.lessons (id, mentor_id, title, category_id, level)
 values ('10000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-00000000000c', 'Excel intermediário', 1, 'intermediaria');
 insert into public.lesson_slots (lesson_id, starts_at)
-select '10000000-0000-0000-0000-000000000002', now() + (g || ' days')::interval from generate_series(1, 4) g;
+select '10000000-0000-0000-0000-000000000002', now() + (g || ' days')::interval + interval '3 hours' from generate_series(1, 4) g;
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
 select public.book_slot(id) from public.lesson_slots
  where lesson_id = '10000000-0000-0000-0000-000000000002' order by starts_at limit 2;
@@ -148,6 +148,113 @@ do $$ begin
   raise exception 'FALHOU: agendou sem saldo';
 exception when sqlstate 'P0001' then raise notice 'ok: saldo insuficiente bloqueia';
 end $$;
+
+
+-- 15. Horário cancelado pode ser reservado de novo (slot 1 foi cancelado no passo 8)
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+select public.book_slot('20000000-0000-0000-0000-000000000001') as b3 \gset
+select pg_temp.check((select status from public.bookings where id = :'b3') = 'agendada', 'horário cancelado reservado de novo');
+
+-- 16. Saldo: a visão mostra só a própria linha
+select pg_temp.check((select count(*) from public.user_balances) = 1, 'user_balances só com o próprio saldo');
+
+-- 17. Mentor: horário no passado e horário sobreposto são recusados
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+do $$ begin
+  insert into public.lesson_slots (lesson_id, starts_at)
+  values ('10000000-0000-0000-0000-000000000001', now() - interval '1 hour');
+  raise exception 'FALHOU: aceitou horário no passado';
+exception when sqlstate 'P0001' then raise notice 'ok: horário no passado recusado';
+end $$;
+do $$ begin
+  -- a aula 2 já tem horário em now() + 1 dia + 3h (60 min); 30 min depois sobrepõe
+  insert into public.lesson_slots (lesson_id, starts_at)
+  select '10000000-0000-0000-0000-000000000001', starts_at + interval '30 minutes'
+    from public.lesson_slots where lesson_id = '10000000-0000-0000-0000-000000000002'
+   order by starts_at limit 1;
+  raise exception 'FALHOU: aceitou horário sobreposto';
+exception when sqlstate 'P0001' then raise notice 'ok: horário sobreposto recusado';
+end $$;
+
+-- 18. Aprendiz não agenda duas aulas no mesmo horário
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
+insert into public.lessons (id, mentor_id, title, category_id, level)
+values ('10000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-00000000000b', 'Violão básico', 5, 'basica');
+insert into public.lesson_slots (id, lesson_id, starts_at)
+select '20000000-0000-0000-0000-000000000003', '10000000-0000-0000-0000-000000000003', starts_at + interval '30 minutes'
+  from public.lesson_slots where lesson_id = '10000000-0000-0000-0000-000000000002'
+ order by starts_at limit 1;
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+do $$ begin
+  perform public.book_slot('20000000-0000-0000-0000-000000000003');
+  raise exception 'FALHOU: aprendiz agendou duas aulas no mesmo horário';
+exception when sqlstate 'P0001' then raise notice 'ok: conflito de horário do aprendiz';
+end $$;
+
+-- 19. Visitante sem login não lê estatísticas nem extrato
+reset role;
+set role anon;
+do $$ begin
+  perform 1 from public.mentor_stats;
+  raise exception 'FALHOU: anon leu mentor_stats';
+exception when insufficient_privilege then raise notice 'ok: mentor_stats só para logados';
+end $$;
+select pg_temp.check((select count(*) from public.point_transactions) = 0, 'anon não vê extrato');
+
+-- 20. Conservação dos pontos: extrato + pontos em reserva = 100 por usuário
+reset role;
+select pg_temp.check(
+  (select sum(amount) from public.point_transactions)
+  + (select coalesce(sum(price_points), 0) from public.bookings where status = 'agendada')
+  = 100 * (select count(*) from public.profiles),
+  'nenhum ponto criado ou perdido');
+
+
+-- 21. Fechamento automático 48h após o fim da aula
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+-- ana tem duas reservas abertas na aula 2 (30 pts cada); bia tem uma na aula 1 (b3)
+select id as s1 from public.bookings where status = 'agendada' and learner_id = auth.uid() order by starts_at limit 1 \gset
+select id as s2 from public.bookings where status = 'agendada' and learner_id = auth.uid() order by starts_at offset 1 limit 1 \gset
+reset role;
+update public.bookings set starts_at = now() - interval '3 days' where id in (:'s1', :'s2', :'b3');
+-- s1: só o aprendiz confirmou; s2: ninguém confirmou; b3: mentor confirmou
+update public.bookings set learner_confirmed_at = now() - interval '2 days' where id = :'s1';
+update public.bookings set mentor_confirmed_at  = now() - interval '2 days' where id = :'b3';
+select pg_temp.check(public.settle_stale_bookings() = 3, 'três aulas fechadas automaticamente');
+select pg_temp.check((select status from public.bookings where id = :'s1') = 'concluida', 'aprendiz confirmou: concluída');
+select pg_temp.check((select status from public.bookings where id = :'s2') = 'expirada', 'ninguém confirmou: expirada');
+select pg_temp.check((select status from public.bookings where id = :'b3') = 'concluida', 'mentor confirmou: concluída');
+select pg_temp.check(public.balance_of('00000000-0000-0000-0000-00000000000a') = 55, 'aprendiz recebeu de volta a expirada');
+select pg_temp.check(public.settle_stale_bookings() = 0, 'rodar de novo não paga duas vezes');
+
+-- aula recente (dentro das 48h) não é fechada
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select public.book_slot(id) as s4 from public.lesson_slots
+ where lesson_id = '10000000-0000-0000-0000-000000000002' and not is_booked order by starts_at limit 1 \gset
+reset role;
+update public.bookings set starts_at = now() - interval '2 hours' where id = :'s4';
+select pg_temp.check(public.settle_stale_bookings() = 0 and (select status from public.bookings where id = :'s4') = 'agendada', 'aula dentro das 48h continua aberta');
+
+-- o app não chama o fechamento automático
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+do $$ begin
+  perform public.settle_stale_bookings();
+  raise exception 'FALHOU: usuário chamou settle_stale_bookings';
+exception when insufficient_privilege then raise notice 'ok: fechamento automático só pelo agendador';
+end $$;
+
+-- conservação dos pontos continua valendo
+reset role;
+select pg_temp.check(
+  (select sum(amount) from public.point_transactions)
+  + (select coalesce(sum(price_points), 0) from public.bookings where status = 'agendada')
+  = 100 * (select count(*) from public.profiles),
+  'nenhum ponto criado ou perdido depois do fechamento automático');
 
 reset role;
 \echo 'TODOS OS TESTES PASSARAM'

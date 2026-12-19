@@ -59,6 +59,7 @@ Supabase
 | `confirm_booking(agendamento)` | Cada um, depois do horário | Quando os dois confirmam, o mentor recebe |
 | `report_no_show(agendamento)` | Cada um, 10 min após o início | Falta do aprendiz: mentor recebe. Falta do mentor: aprendiz recebe de volta |
 | `submit_review(agendamento, nota, comentário)` | Aprendiz | Avalia e recalcula o nível do mentor |
+| `settle_stale_bookings()` | pg_cron, a cada 30 min (o app não chama) | 48h após o fim da aula sem resolução: se alguém confirmou, mentor recebe; se ninguém, status `expirada` e aprendiz recebe de volta (aprovado em 19/12/2026) |
 
 Regras de nível (provisórias): Intermediário = 5 h dadas, 3 aulas publicadas, nota ≥ 4,0.
 Avançado = 20 h, 6 aulas, nota ≥ 4,5. O nível só sobe.
