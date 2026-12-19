@@ -213,5 +213,48 @@ select pg_temp.check(
   = 100 * (select count(*) from public.profiles),
   'nenhum ponto criado ou perdido');
 
+
+-- 21. Fechamento automático 48h após o fim da aula
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+-- ana tem duas reservas abertas na aula 2 (30 pts cada); bia tem uma na aula 1 (b3)
+select id as s1 from public.bookings where status = 'agendada' and learner_id = auth.uid() order by starts_at limit 1 \gset
+select id as s2 from public.bookings where status = 'agendada' and learner_id = auth.uid() order by starts_at offset 1 limit 1 \gset
+reset role;
+update public.bookings set starts_at = now() - interval '3 days' where id in (:'s1', :'s2', :'b3');
+-- s1: só o aprendiz confirmou; s2: ninguém confirmou; b3: mentor confirmou
+update public.bookings set learner_confirmed_at = now() - interval '2 days' where id = :'s1';
+update public.bookings set mentor_confirmed_at  = now() - interval '2 days' where id = :'b3';
+select pg_temp.check(public.settle_stale_bookings() = 3, 'três aulas fechadas automaticamente');
+select pg_temp.check((select status from public.bookings where id = :'s1') = 'concluida', 'aprendiz confirmou: concluída');
+select pg_temp.check((select status from public.bookings where id = :'s2') = 'expirada', 'ninguém confirmou: expirada');
+select pg_temp.check((select status from public.bookings where id = :'b3') = 'concluida', 'mentor confirmou: concluída');
+select pg_temp.check(public.balance_of('00000000-0000-0000-0000-00000000000a') = 55, 'aprendiz recebeu de volta a expirada');
+select pg_temp.check(public.settle_stale_bookings() = 0, 'rodar de novo não paga duas vezes');
+
+-- aula recente (dentro das 48h) não é fechada
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select public.book_slot(id) as s4 from public.lesson_slots
+ where lesson_id = '10000000-0000-0000-0000-000000000002' and not is_booked order by starts_at limit 1 \gset
+reset role;
+update public.bookings set starts_at = now() - interval '2 hours' where id = :'s4';
+select pg_temp.check(public.settle_stale_bookings() = 0 and (select status from public.bookings where id = :'s4') = 'agendada', 'aula dentro das 48h continua aberta');
+
+-- o app não chama o fechamento automático
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+do $$ begin
+  perform public.settle_stale_bookings();
+  raise exception 'FALHOU: usuário chamou settle_stale_bookings';
+exception when insufficient_privilege then raise notice 'ok: fechamento automático só pelo agendador';
+end $$;
+
+-- conservação dos pontos continua valendo
+reset role;
+select pg_temp.check(
+  (select sum(amount) from public.point_transactions)
+  + (select coalesce(sum(price_points), 0) from public.bookings where status = 'agendada')
+  = 100 * (select count(*) from public.profiles),
+  'nenhum ponto criado ou perdido depois do fechamento automático');
+
 reset role;
 \echo 'TODOS OS TESTES PASSARAM'

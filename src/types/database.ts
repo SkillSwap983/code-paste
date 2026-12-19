@@ -9,7 +9,13 @@ export type AccountLevel = "basico" | "intermediario" | "avancado";
 export type LessonLevel = "basica" | "intermediaria" | "avancada";
 export type LessonFormat = "videochamada" | "chat";
 export type SkillKind = "ensina" | "aprende";
-export type BookingStatus = "agendada" | "concluida" | "cancelada" | "faltou_aprendiz" | "faltou_mentor";
+export type BookingStatus =
+  | "agendada"
+  | "concluida"
+  | "cancelada"
+  | "faltou_aprendiz"
+  | "faltou_mentor"
+  | "expirada"; // ninguém confirmou em 48h após o fim: pontos voltam ao aprendiz
 export type PointKind = "bonus_boas_vindas" | "reserva" | "estorno" | "pagamento";
 
 type Table<Row, Required extends keyof Row, Optional extends keyof Row = never> = {
