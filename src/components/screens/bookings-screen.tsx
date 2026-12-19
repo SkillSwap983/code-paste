@@ -84,7 +84,7 @@ export function BookingsScreen({ bookings, pendingId, error, onCancel, onConfirm
   return (
     <AppShell className="pb-28">
       <TopBar title="Meus agendamentos" backHref="/perfil" />
-      <main className="space-y-4 px-5 pt-4">
+      <main className="space-y-4 px-5 pt-4 md:px-0">
         <Segmented
           label="Filtrar agendamentos"
           value={tab}
@@ -93,7 +93,7 @@ export function BookingsScreen({ bookings, pendingId, error, onCancel, onConfirm
             { value: "proximas", label: `Próximas (${upcoming.length})` },
             { value: "historico", label: "Histórico" },
           ]}
-          className="w-full"
+          className="w-full md:max-w-md"
         />
 
         {error && (
@@ -116,7 +116,7 @@ export function BookingsScreen({ bookings, pendingId, error, onCancel, onConfirm
             }
           />
         ) : (
-          <ul className="space-y-3">
+          <ul className="grid gap-3 md:grid-cols-2">
             {list.map((b) => (
               <li key={b.id}>
                 <BookingCard

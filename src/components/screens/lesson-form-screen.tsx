@@ -84,7 +84,7 @@ export function LessonFormScreen({
   return (
     <AppShell className="pb-10">
       <TopBar title={title} backHref={backHref} />
-      <form onSubmit={submit} className="space-y-5 px-5 pt-4" noValidate>
+      <form onSubmit={submit} className="space-y-5 px-5 pt-4 md:max-w-2xl md:px-0" noValidate>
         <Input label="Título" required value={v.title} onChange={(e) => set("title", e.target.value)} error={fieldErrors.title} maxLength={100} placeholder="Ex.: Excel para iniciantes" />
 
         <fieldset>

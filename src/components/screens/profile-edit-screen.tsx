@@ -69,7 +69,7 @@ export function ProfileEditScreen({
   return (
     <AppShell className="pb-10">
       <TopBar title="Editar perfil" backHref="/perfil" />
-      <main className="space-y-8 px-5 pt-4">
+      <main className="space-y-8 px-5 pt-4 md:max-w-2xl md:px-0">
         <form onSubmit={submit} className="space-y-4" noValidate>
           <Input label="Nome" required autoComplete="name" value={values.fullName} onChange={(e) => set("fullName", e.target.value)} error={fieldErrors.fullName} maxLength={80} />
           <Input label="Curso" value={values.course} onChange={(e) => set("course", e.target.value)} error={fieldErrors.course} maxLength={80} />

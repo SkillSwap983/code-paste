@@ -27,7 +27,7 @@ export function MyLessonsScreen({ lessons }: { lessons: MyLessonVM[] }) {
           </Link>
         }
       />
-      <main className="space-y-3 px-5 pt-4">
+      <main className="space-y-3 px-5 pt-4 md:px-0">
         {lessons.length === 0 ? (
           <EmptyState
             icon={<GraduationCap className="size-8" />}
@@ -40,7 +40,7 @@ export function MyLessonsScreen({ lessons }: { lessons: MyLessonVM[] }) {
             }
           />
         ) : (
-          <ul className="space-y-3">
+          <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
             {lessons.map((l) => (
               <li key={l.id}>
                 <Card className="space-y-3 p-4">

@@ -35,7 +35,7 @@ export function PublicProfileScreen({ profile: p, classes }: { profile: PublicPr
         </div>
       </section>
 
-      <section aria-label="Números" className="mt-5 grid grid-cols-2 gap-3 px-5">
+      <section aria-label="Números" className="mt-5 grid grid-cols-2 gap-3 px-5 md:mx-auto md:max-w-md md:px-0">
         <Card className="flex flex-col items-center py-3">
           <span className="text-2xl font-extrabold text-brand-600">{p.hoursTaught} h</span>
           <span className="text-[11px] text-muted">ensinadas</span>
@@ -46,7 +46,7 @@ export function PublicProfileScreen({ profile: p, classes }: { profile: PublicPr
         </Card>
       </section>
 
-      <main className="space-y-6 px-5 pt-6">
+      <main className="space-y-6 px-5 pt-6 md:px-0">
         {p.bio && (
           <section>
             <h2 className="mb-2 font-extrabold">Sobre</h2>
@@ -64,7 +64,7 @@ export function PublicProfileScreen({ profile: p, classes }: { profile: PublicPr
           {classes.length === 0 ? (
             <p className="text-sm text-muted">Nenhuma aula publicada ainda.</p>
           ) : (
-            <ul className="space-y-3">
+            <ul className="grid gap-3 md:grid-cols-2">
               {classes.map((c) => (
                 <li key={c.id}>
                   <ClassRow cls={c} href={`/aulas/${c.id}`} />

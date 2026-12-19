@@ -55,8 +55,8 @@ export function SlotsScreen({ lessonTitle, lessonHref, slots, onAdd, onRemove, p
   return (
     <AppShell className="pb-10">
       <TopBar title="Horários" subtitle={lessonTitle} backHref={lessonHref} />
-      <main className="space-y-6 px-5 pt-4">
-        <Card className="space-y-3 p-4">
+      <main className="space-y-6 px-5 pt-4 md:grid md:grid-cols-[340px_1fr] md:items-start md:gap-8 md:space-y-0 md:px-0">
+        <Card className="space-y-3 p-4 md:sticky md:top-6">
           <p className="font-extrabold">Adicionar horários</p>
           <div className="grid grid-cols-2 gap-3">
             <Input label="Dia" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
@@ -93,13 +93,12 @@ export function SlotsScreen({ lessonTitle, lessonHref, slots, onAdd, onRemove, p
           )}
         </Card>
 
-        {error && (
-          <p role="alert" className="rounded-2xl bg-danger/10 p-3 text-sm font-semibold text-danger">
-            {error}
-          </p>
-        )}
-
-        <section aria-labelledby="open-slots">
+        <section aria-labelledby="open-slots" className="space-y-3">
+          {error && (
+            <p role="alert" className="rounded-2xl bg-danger/10 p-3 text-sm font-semibold text-danger">
+              {error}
+            </p>
+          )}
           <h2 id="open-slots" className="mb-3 text-lg font-extrabold">
             Horários livres ({slots.length})
           </h2>

@@ -81,7 +81,8 @@ export function OnboardingScreen({ initialName = "", categories, onSubmit, pendi
   const shownError = localError || error;
 
   return (
-    <AppShell className="flex flex-col px-5 pt-10 pb-8">
+    <AppShell className="flex flex-col px-5 pt-10 pb-8 md:px-0">
+      <div className="flex w-full flex-1 flex-col md:mx-auto md:max-w-2xl">
       <header>
         <p className="inline-flex items-center gap-1.5 text-sm font-bold text-brand-600">
           <Sparkles aria-hidden className="size-4" /> Boas-vindas ao SkillSwap
@@ -161,6 +162,7 @@ export function OnboardingScreen({ initialName = "", categories, onSubmit, pendi
           </Button>
         </div>
       </form>
+      </div>
     </AppShell>
   );
 }
