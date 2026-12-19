@@ -303,5 +303,31 @@ do $$ begin
 exception when insufficient_privilege then raise notice 'ok: catálogo só para logados';
 end $$;
 
+
+-- 23. Métricas da equipe: números batem e usuários não leem
+reset role;
+select pg_temp.check((select sum(cadastros) from metricas.funil_diario) = 3, 'funil: 3 cadastros');
+select pg_temp.check(
+  (select sum(agendamentos) from metricas.funil_diario) = (select count(*) from public.bookings),
+  'funil: agendamentos batem');
+select pg_temp.check(
+  (select sum(concluidas) + sum(canceladas) + sum(faltas) + sum(expiradas) from metricas.funil_diario)
+  = (select count(*) from public.bookings where closed_at is not null),
+  'funil: encerramentos batem');
+select pg_temp.check((select sum(usuarios) from metricas.retencao_semanal) = 3, 'retenção: 3 usuários na coorte');
+-- atividade simulada 8 dias depois do cadastro conta como semana 1
+update public.profiles set created_at = now() - interval '8 days'
+ where id = '00000000-0000-0000-0000-00000000000a';
+select pg_temp.check(
+  (select sum(ativos_semana_1) from metricas.retencao_semanal) >= 1,
+  'retenção: atividade na semana seguinte conta');
+
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+do $$ begin
+  perform 1 from metricas.funil_diario;
+  raise exception 'FALHOU: usuário leu métricas';
+exception when insufficient_privilege then raise notice 'ok: métricas fechadas para usuários';
+end $$;
+
 reset role;
 \echo 'TODOS OS TESTES PASSARAM'
