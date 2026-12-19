@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { authed } from "@/lib/auth";
-import { ACCOUNT_LEVEL_LABEL, ALLOWED_LESSON_LEVELS, LESSON_LEVEL_LABEL } from "@/lib/points";
+import { ACCOUNT_LEVEL_LABEL, LESSON_LEVEL_LABEL } from "@/lib/points";
 import { fail, fromDbError, fromZodError, NOT_LOGGED_IN, ok, type ActionResult } from "@/lib/result";
 import {
   lessonSchema,
@@ -13,19 +13,25 @@ import {
   type LessonUpdateInput,
   type SlotsInput,
 } from "@/lib/validation/lessons";
-import type { Database, LessonLevel } from "@/types/database";
+import type { PostgrestError } from "@supabase/supabase-js";
+import type { AccountLevel, Database, LessonLevel } from "@/types/database";
 
 type LessonUpdate = Database["public"]["Tables"]["lessons"]["Update"];
 
-/** Checa antes do banco para dar uma mensagem amigável (o gatilho check_lesson_level continua valendo). */
-async function levelError(supabase: Awaited<ReturnType<typeof authed>>["supabase"], userId: string, level: LessonLevel) {
-  const { data } = await supabase.from("profiles").select("account_level").eq("id", userId).single();
-  if (!data) return null;
-  if (ALLOWED_LESSON_LEVELS[data.account_level].includes(level)) return null;
-  return fail(
-    `Com o nível ${ACCOUNT_LEVEL_LABEL[data.account_level]} você ainda não pode oferecer aulas de nível ${LESSON_LEVEL_LABEL[level]}.`,
-    { level: "Nível acima do permitido para sua conta." },
-  );
+/**
+ * O gatilho check_lesson_level recusa aula acima do nível da conta com os nomes crus dos enums
+ * ("basico", "avancada"). Traduzimos aqui, sem consulta extra ao banco.
+ */
+function lessonError(error: PostgrestError, context: string) {
+  const m = error.code === "P0001" && /nível de conta \((\w+)\).*nível (\w+)/.exec(error.message);
+  if (m) {
+    const account = ACCOUNT_LEVEL_LABEL[m[1] as AccountLevel] ?? m[1];
+    const lesson = LESSON_LEVEL_LABEL[m[2] as LessonLevel] ?? m[2];
+    return fail(`Com o nível ${account} você ainda não pode oferecer aulas de nível ${lesson}.`, {
+      level: "Nível acima do permitido para sua conta.",
+    });
+  }
+  return fromDbError(error, context);
 }
 
 export async function createLesson(input: LessonInput): Promise<ActionResult<{ id: string }>> {
@@ -35,9 +41,6 @@ export async function createLesson(input: LessonInput): Promise<ActionResult<{ i
   if (!user) return fail(NOT_LOGGED_IN);
 
   const v = parsed.data;
-  const blocked = await levelError(supabase, user.id, v.level);
-  if (blocked) return blocked;
-
   const { data, error } = await supabase
     .from("lessons")
     .insert({
@@ -53,7 +56,7 @@ export async function createLesson(input: LessonInput): Promise<ActionResult<{ i
     })
     .select("id")
     .single();
-  if (error) return fromDbError(error, "createLesson");
+  if (error) return lessonError(error, "createLesson");
 
   revalidatePath("/", "layout");
   return ok({ id: data.id });
@@ -67,11 +70,6 @@ export async function updateLesson(lessonId: string, input: LessonUpdateInput): 
   if (!user) return fail(NOT_LOGGED_IN);
 
   const v = parsed.data;
-  if (v.level) {
-    const blocked = await levelError(supabase, user.id, v.level);
-    if (blocked) return blocked;
-  }
-
   const patch: LessonUpdate = {};
   if (v.title !== undefined) patch.title = v.title;
   if (v.description !== undefined) patch.description = v.description;
@@ -90,7 +88,7 @@ export async function updateLesson(lessonId: string, input: LessonUpdateInput): 
     .eq("id", lessonId)
     .eq("mentor_id", user.id)
     .select("id");
-  if (error) return fromDbError(error, "updateLesson");
+  if (error) return lessonError(error, "updateLesson");
   if (!data.length) return fail("Aula não encontrada.");
 
   revalidatePath("/", "layout");

@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { authed } from "@/lib/auth";
+import { notifyCancelled, notifyNewBooking } from "@/lib/email/notify";
 import { fail, fromDbError, fromZodError, NOT_LOGGED_IN, ok, type ActionResult } from "@/lib/result";
 import {
   bookingIdSchema,
@@ -34,6 +36,7 @@ export async function bookSlot(input: BookSlotInput): Promise<ActionResult<{ boo
   });
   if (error) return fromDbError(error, "bookSlot");
 
+  after(() => notifyNewBooking(data));
   refresh();
   return ok({ bookingId: data });
 }
@@ -46,6 +49,7 @@ export async function cancelBooking(bookingId: string): Promise<ActionResult> {
   const { error } = await supabase.rpc("cancel_booking", { p_booking_id: bookingId });
   if (error) return fromDbError(error, "cancelBooking");
 
+  after(() => notifyCancelled(bookingId, user.id));
   refresh();
   return ok();
 }

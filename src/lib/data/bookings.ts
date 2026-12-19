@@ -13,6 +13,8 @@ export type BookingItem = Booking & {
   role: BookingRole;
   lesson_title: string;
   other: PersonSummary | null;
+  /** Conversa com a outra pessoa (o agendamento sempre abre uma). */
+  conversation_id: string | null;
   has_review: boolean;
   permissions: BookingPermissions;
 };
@@ -27,11 +29,17 @@ async function enrich(rows: Booking[], userId: string): Promise<BookingItem[]> {
   if (!rows.length) return [];
   const supabase = await createClient();
   const otherIds = [...new Set(rows.map((b) => (b.learner_id === userId ? b.mentor_id : b.learner_id)))];
-  const [lessons, people, reviews] = await Promise.all([
+  const idList = otherIds.join(",");
+  const [lessons, people, reviews, convs] = await Promise.all([
     supabase.from("lessons").select("id, title").in("id", [...new Set(rows.map((b) => b.lesson_id))]),
     supabase.from("profiles").select("id, full_name, avatar_url").in("id", otherIds),
     supabase.from("reviews").select("booking_id").in("booking_id", rows.map((b) => b.id)),
+    // RLS já limita às conversas da pessoa; uma consulta para todas
+    supabase.from("conversations").select("id, user_a, user_b").or(`user_a.in.(${idList}),user_b.in.(${idList})`),
   ]);
+  const convByOther = new Map(
+    (convs.data ?? []).map((c) => [c.user_a === userId ? c.user_b : c.user_a, c.id]),
+  );
   const titles = new Map((lessons.data ?? []).map((l) => [l.id, l.title]));
   const peopleMap = new Map((people.data ?? []).map((p) => [p.id, p]));
   const reviewed = new Set((reviews.data ?? []).map((r) => r.booking_id));
@@ -45,6 +53,7 @@ async function enrich(rows: Booking[], userId: string): Promise<BookingItem[]> {
       role,
       lesson_title: titles.get(b.lesson_id) ?? "",
       other: peopleMap.get(role === "aprendiz" ? b.mentor_id : b.learner_id) ?? null,
+      conversation_id: convByOther.get(role === "aprendiz" ? b.mentor_id : b.learner_id) ?? null,
       has_review: hasReview,
       permissions: bookingPermissions(b, role, hasReview, now),
     };

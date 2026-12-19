@@ -6,26 +6,16 @@ import { fail, fromDbError, fromZodError, NOT_LOGGED_IN, ok, type ActionResult }
 import { sendMessageSchema, type SendMessageInput } from "@/lib/validation/chat";
 import type { Message } from "@/types/database";
 
-/** Limite simples contra spam: mensagens por minuto por pessoa. */
-const MAX_PER_MINUTE = 20;
-
 /**
- * Envia uma mensagem. Passa pelo servidor (decisão B5) para validar e limitar spam;
+ * Envia uma mensagem. Passa pelo servidor (decisão B5) para validar;
  * no futuro é aqui que entra a moderação. O RLS confere participação e bloqueio.
+ * Uma única ida ao banco (o insert já devolve a mensagem).
  */
 export async function sendMessage(input: SendMessageInput): Promise<ActionResult<Message>> {
   const parsed = sendMessageSchema.safeParse(input);
   if (!parsed.success) return fromZodError(parsed.error);
   const { supabase, user } = await authed();
   if (!user) return fail(NOT_LOGGED_IN);
-
-  const since = new Date(Date.now() - 60_000).toISOString();
-  const { count } = await supabase
-    .from("messages")
-    .select("id", { count: "exact", head: true })
-    .eq("sender_id", user.id)
-    .gte("created_at", since);
-  if ((count ?? 0) >= MAX_PER_MINUTE) return fail("Você está enviando mensagens rápido demais. Espere um pouco.");
 
   const { data, error } = await supabase
     .from("messages")

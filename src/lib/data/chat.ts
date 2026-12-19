@@ -29,37 +29,32 @@ export async function listConversations(limit = 50): Promise<ConversationItem[]>
   if (error) console.error("[db] listConversations", error);
   if (!convs?.length) return [];
 
-  const ids = convs.map((c) => c.id);
-  const [people, unread, lasts] = await Promise.all([
+  // Três consultas no total, não uma por conversa: as mensagens recentes de todas as conversas
+  // dão a última mensagem e a contagem de não lidas.
+  const [people, recent] = await Promise.all([
     supabase.from("profiles").select("id, full_name, avatar_url").in("id", convs.map((c) => otherOf(c, user.id))),
     supabase
       .from("messages")
-      .select("conversation_id")
-      .in("conversation_id", ids)
-      .is("read_at", null)
-      .neq("sender_id", user.id)
+      .select("conversation_id, body, sender_id, created_at, read_at")
+      .in("conversation_id", convs.map((c) => c.id))
+      .order("created_at", { ascending: false })
       .limit(1000),
-    Promise.all(
-      ids.map((id) =>
-        supabase
-          .from("messages")
-          .select("body, sender_id, created_at")
-          .eq("conversation_id", id)
-          .order("created_at", { ascending: false })
-          .limit(1)
-          .maybeSingle(),
-      ),
-    ),
   ]);
 
   const peopleMap = new Map((people.data ?? []).map((p) => [p.id, p]));
+  const lastMap = new Map<string, ConversationItem["last_message"]>();
   const unreadMap = new Map<string, number>();
-  for (const m of unread.data ?? []) unreadMap.set(m.conversation_id, (unreadMap.get(m.conversation_id) ?? 0) + 1);
+  for (const m of recent.data ?? []) {
+    if (!lastMap.has(m.conversation_id)) {
+      lastMap.set(m.conversation_id, { body: m.body, sender_id: m.sender_id, created_at: m.created_at });
+    }
+    if (!m.read_at && m.sender_id !== user.id) unreadMap.set(m.conversation_id, (unreadMap.get(m.conversation_id) ?? 0) + 1);
+  }
 
-  return convs.map((c, i) => ({
+  return convs.map((c) => ({
     ...c,
     other: peopleMap.get(otherOf(c, user.id)) ?? null,
-    last_message: lasts[i].data ?? null,
+    last_message: lastMap.get(c.id) ?? null,
     unread: unreadMap.get(c.id) ?? 0,
   }));
 }

@@ -9,12 +9,16 @@ import type { MentorStats, PointTransaction, Profile, UserSkill } from "@/types/
 
 export type PublicProfile = Profile & { skills: UserSkill[]; stats: MentorStats | null };
 
-/** Usuário logado (validado no Supabase) ou null. Deduplicado por requisição. */
-export const getSessionUser = cache(async () => {
+/**
+ * Id do usuário logado ou null. Deduplicado por requisição; getClaims() valida o JWT localmente,
+ * sem ida ao servidor de Auth.
+ */
+export const getSessionUser = cache(async (): Promise<{ id: string } | null> => {
   if (!isSupabaseConfigured) return null;
   const supabase = await createClient();
-  const { data } = await supabase.auth.getUser();
-  return data.user;
+  const { data } = await supabase.auth.getClaims();
+  const id = data?.claims?.sub;
+  return id ? { id } : null;
 });
 
 /** Perfil do usuário logado, ou null se não estiver logado. */
@@ -52,8 +56,14 @@ export async function requireUserForOnboarding(): Promise<Profile | null> {
 /** Perfil público com habilidades e números de mentor (nota, horas, aulas). */
 export const getProfile = cache(async (id: string): Promise<PublicProfile | null> => {
   const supabase = await createClient();
+  const me = await getSessionUser();
+  // Perfil próprio: reaproveita a linha já buscada por getMyProfile nesta requisição.
+  const profileQuery =
+    me?.id === id
+      ? getMyProfile().then((data) => ({ data, error: null }))
+      : supabase.from("profiles").select("*").eq("id", id).maybeSingle();
   const [profile, skills, stats] = await Promise.all([
-    supabase.from("profiles").select("*").eq("id", id).maybeSingle(),
+    profileQuery,
     supabase.from("user_skills").select("*").eq("user_id", id).order("created_at"),
     supabase.from("mentor_stats").select("*").eq("mentor_id", id).maybeSingle(),
   ]);
