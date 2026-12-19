@@ -1,6 +1,6 @@
 # Arquitetura do SkillSwap (MVP)
 
-Status: **proposta, aguardando aprovação do SkSw.** Toda decisão de arquitetura
+Status: **aprovada pelo SkSw em 19/12/2026.** Toda decisão de arquitetura
 passa por ele antes de virar código. Mudança aqui = PR com o motivo.
 
 ## Decisões
