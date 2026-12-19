@@ -256,5 +256,52 @@ select pg_temp.check(
   = 100 * (select count(*) from public.profiles),
   'nenhum ponto criado ou perdido depois do fechamento automático');
 
+
+-- 22. Visões de leitura: catálogo e lista de conversas numa consulta só
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select pg_temp.check(
+  (select count(*) from public.lesson_catalog) = (select count(*) from public.lessons where is_active),
+  'catálogo lista todas as aulas ativas');
+select pg_temp.check(
+  (select mentor_name = 'Carlos' and mentor_avg_rating = 5 and mentor_review_count = 1
+          and category_slug = 'idiomas' and open_slots = 0
+     from public.lesson_catalog where id = '10000000-0000-0000-0000-000000000001'),
+  'catálogo traz mentor, nota, categoria e horários livres');
+select pg_temp.check(
+  (select open_slots = 1 and next_slot_at is not null
+     from public.lesson_catalog where id = '10000000-0000-0000-0000-000000000002'),
+  'catálogo traz o próximo horário livre');
+
+-- ana conversa com carlos (mensagem do passo 12); carlos responde
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+insert into public.messages (conversation_id, sender_id, body)
+select id, auth.uid(), 'Oi Ana, tudo certo!' from public.conversations
+ where '00000000-0000-0000-0000-00000000000a' in (user_a, user_b);
+select pg_temp.check(
+  (select other_name = 'Ana' and unread = 1 and last_body = 'Oi Ana, tudo certo!'
+     from public.conversation_list
+    where other_id = '00000000-0000-0000-0000-00000000000a'),
+  'conversas: outra pessoa, última mensagem e não lidas');
+reset role;
+select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+select pg_temp.check(
+  (select other_name = 'Carlos' and unread = 1 and last_sender_id = '00000000-0000-0000-0000-00000000000c'
+     from public.conversation_list
+    where other_id = '00000000-0000-0000-0000-00000000000c'),
+  'conversas vistas pelo outro lado');
+select pg_temp.check(
+  (select count(*) from public.conversation_list) = (select count(*) from public.conversations),
+  'conversas: só as próprias');
+
+reset role;
+set role anon;
+do $$ begin
+  perform 1 from public.lesson_catalog;
+  raise exception 'FALHOU: anon leu o catálogo';
+exception when insufficient_privilege then raise notice 'ok: catálogo só para logados';
+end $$;
+
 reset role;
 \echo 'TODOS OS TESTES PASSARAM'
