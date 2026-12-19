@@ -38,25 +38,27 @@ function sanitizeSearch(term: string) {
   return term.replace(/[,()%*\\:."']/g, " ").replace(/\s+/g, " ").trim();
 }
 
-async function mentorsById(ids: string[]): Promise<Map<string, MentorSummary>> {
+/** Mentores + estatísticas em duas consultas paralelas (não uma por mentor). */
+async function mentorsById(ids: string[]) {
   const unique = [...new Set(ids)];
-  if (!unique.length) return new Map();
+  if (!unique.length) return { mentors: new Map<string, MentorSummary>(), stats: new Map<string, MentorStats>() };
   const supabase = await createClient();
   const [profiles, stats] = await Promise.all([
     supabase.from("profiles").select("id, full_name, avatar_url, account_level").in("id", unique),
-    supabase.from("mentor_stats").select("mentor_id, avg_rating, review_count").in("mentor_id", unique),
+    supabase.from("mentor_stats").select("*").in("mentor_id", unique),
   ]);
   if (profiles.error) console.error("[db] mentorsById", profiles.error);
   const statsMap = new Map((stats.data ?? []).map((s) => [s.mentor_id, s]));
-  return new Map(
+  const mentors = new Map(
     (profiles.data ?? []).map((p) => {
       const s = statsMap.get(p.id);
       return [p.id, { ...p, avg_rating: Number(s?.avg_rating ?? 0), review_count: s?.review_count ?? 0 }];
     }),
   );
+  return { mentors, stats: statsMap };
 }
 
-/** Catálogo: aulas ativas, filtradas por categoria (slug) e busca no título/descrição. */
+/** Catálogo: aulas ativas, filtradas por categoria (slug), mentor e busca no título/descrição. */
 export async function listLessons(filters: LessonFilters = {}): Promise<LessonCard[]> {
   const f = lessonFiltersSchema.parse(filters);
   const supabase = await createClient();
@@ -74,13 +76,14 @@ export async function listLessons(filters: LessonFilters = {}): Promise<LessonCa
     if (!cat) return [];
     query = query.eq("category_id", cat.id);
   }
+  if (f.mentorId) query = query.eq("mentor_id", f.mentorId);
   const term = f.busca ? sanitizeSearch(f.busca) : "";
   if (term) query = query.or(`title.ilike.*${term}*,description.ilike.*${term}*`);
 
   const { data, error } = await query;
   if (error) console.error("[db] listLessons", error);
   const lessons = data ?? [];
-  const mentors = await mentorsById(lessons.map((l) => l.mentor_id));
+  const { mentors } = await mentorsById(lessons.map((l) => l.mentor_id));
   const catMap = new Map(categories.map((c) => [c.id, c]));
   return lessons.map((l) => ({ ...l, mentor: mentors.get(l.mentor_id) ?? null, category: catMap.get(l.category_id) ?? null }));
 }
@@ -92,7 +95,7 @@ export const getLesson = cache(async (id: string): Promise<LessonDetail | null> 
   if (error) console.error("[db] getLesson", error);
   if (!lesson) return null;
 
-  const [mentors, categories, slots, stats, reviews] = await Promise.all([
+  const [{ mentors, stats }, categories, slots, reviews] = await Promise.all([
     mentorsById([lesson.mentor_id]),
     listCategories(),
     supabase
@@ -103,7 +106,6 @@ export const getLesson = cache(async (id: string): Promise<LessonDetail | null> 
       .gt("starts_at", new Date().toISOString())
       .order("starts_at")
       .limit(60),
-    supabase.from("mentor_stats").select("*").eq("mentor_id", lesson.mentor_id).maybeSingle(),
     supabase
       .from("reviews")
       .select("*")
@@ -123,7 +125,7 @@ export const getLesson = cache(async (id: string): Promise<LessonDetail | null> 
     mentor: mentors.get(lesson.mentor_id) ?? null,
     category: categories.find((c) => c.id === lesson.category_id) ?? null,
     slots: slots.data ?? [],
-    mentorStats: stats.data ?? null,
+    mentorStats: stats.get(lesson.mentor_id) ?? null,
     reviews: (reviews.data ?? []).map((r) => ({ ...r, reviewer_name: nameMap.get(r.reviewer_id) ?? "" })),
   };
 });

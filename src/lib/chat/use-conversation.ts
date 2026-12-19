@@ -25,6 +25,10 @@ export function useConversation(conversationId: string, initial: Message[], myId
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const readTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const initialRef = useRef(initial);
+  useEffect(() => {
+    initialRef.current = initial;
+  }, [initial]);
 
   const markRead = useCallback(() => {
     if (readTimer.current) clearTimeout(readTimer.current);
@@ -40,7 +44,8 @@ export function useConversation(conversationId: string, initial: Message[], myId
 
   useEffect(() => {
     if (!isSupabaseConfigured) return;
-    markRead();
+    // só chama o servidor se houver mensagem recebida não lida
+    if (initialRef.current.some((m) => m.sender_id !== myId && !m.read_at)) markRead();
     const supabase = createClient();
     const channel = supabase
       .channel(`conversa:${conversationId}`)

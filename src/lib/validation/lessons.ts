@@ -58,6 +58,7 @@ export type SlotsInput = z.input<typeof slotsSchema>;
 
 export const lessonFiltersSchema = z.object({
   categoria: z.string().trim().max(40).optional(),
+  mentorId: z.uuid().optional(),
   busca: z.string().trim().max(80).optional(),
   limit: z.number().int().min(1).max(50).default(20),
   offset: z.number().int().min(0).default(0),

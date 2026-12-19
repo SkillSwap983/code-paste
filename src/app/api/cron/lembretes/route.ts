@@ -42,8 +42,7 @@ export async function GET(request: NextRequest) {
   ]);
   const title = new Map((lessons.data ?? []).map((l) => [l.id, l.title]));
   const name = new Map((people.data ?? []).map((p) => [p.id, p.full_name || "Alguém"]));
-  const emails = new Map<string, string | null>();
-  for (const id of userIds) emails.set(id, await getUserEmail(admin, id));
+  const emails = new Map(await Promise.all(userIds.map(async (id) => [id, await getUserEmail(admin, id)] as const)));
 
   let sent = 0;
   for (const b of bookings) {

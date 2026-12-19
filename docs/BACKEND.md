@@ -22,6 +22,13 @@ Complementa `docs/ARQUITETURA.md` (não muda nenhuma decisão aprovada lá).
   Se um dia houver domínio, dá para voltar ao Resend mudando só `src/lib/email/send.ts`.
 - **Cron do plano Hobby** roda no máximo uma vez por dia: lembrete às 8h com as aulas do dia.
 
+## Regra: nada de consulta duplicada ou desnecessária (pedido do SkSw, 19/12/2026)
+
+- Leituras usadas em mais de um lugar da mesma tela usam `cache()` do React (uma ida ao banco por requisição).
+- Nunca uma consulta por item de lista (N+1): buscar todos de uma vez com `.in(...)` e juntar no código.
+- Identidade do usuário por `getClaims()` (JWT validado localmente), não `getUser()` (ida ao servidor de Auth).
+- Não repetir no app uma checagem que o banco já faz (gatilhos e funções): traduzir a mensagem de erro dele.
+
 ## Contrato com o frontend
 
 Leituras (Server Components chamam direto):
