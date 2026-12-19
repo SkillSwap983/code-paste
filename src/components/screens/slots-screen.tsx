@@ -55,8 +55,8 @@ export function SlotsScreen({ lessonTitle, lessonHref, slots, onAdd, onRemove, p
   return (
     <AppShell className="pb-10">
       <TopBar title="Horários" subtitle={lessonTitle} backHref={lessonHref} />
-      <main className="space-y-6 px-5 pt-4 md:grid md:grid-cols-[340px_1fr] md:items-start md:gap-8 md:space-y-0 md:px-0">
-        <Card className="space-y-3 p-4 md:sticky md:top-6">
+      <main className="space-y-6 px-5 pt-4 lg:grid lg:grid-cols-[340px_1fr] lg:items-start lg:gap-8 lg:space-y-0 md:px-0">
+        <Card className="space-y-3 p-4 lg:sticky lg:top-6">
           <p className="font-extrabold">Adicionar horários</p>
           <div className="grid grid-cols-2 gap-3">
             <Input label="Dia" type="date" value={date} onChange={(e) => setDate(e.target.value)} />

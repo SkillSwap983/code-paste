@@ -2,7 +2,17 @@
 
 import { useState } from "react";
 import { Search } from "lucide-react";
-import { Avatar, Button, Card, ChipGroup, Input, ProgressBar, Rating, Segmented, Skeleton } from "@/components/ui";
+import {
+  Avatar,
+  Button,
+  Card,
+  ChipGroup,
+  Input,
+  ProgressBar,
+  Rating,
+  Segmented,
+  Skeleton,
+} from "@/components/ui";
 
 export function Showcase() {
   const [seg, setSeg] = useState("aulas");
@@ -28,9 +38,21 @@ export function Showcase() {
       <section>
         <h2 className="mb-3 text-lg font-extrabold">Campos</h2>
         <Card className="flex flex-col gap-4 p-4">
-          <Input label="E-mail" placeholder="voce@email.com" hint="Usamos só para o login." />
-          <Input label="Com erro" defaultValue="ana@" error="Digite um e-mail válido." />
-          <Input aria-label="Buscar" placeholder="Buscar habilidades..." icon={<Search className="size-4" />} />
+          <Input
+            label="E-mail"
+            placeholder="voce@email.com"
+            hint="Usamos só para o login."
+          />
+          <Input
+            label="Com erro"
+            defaultValue="ana@"
+            error="Digite um e-mail válido."
+          />
+          <Input
+            aria-label="Buscar"
+            placeholder="Buscar habilidades..."
+            icon={<Search className="size-4" />}
+          />
         </Card>
       </section>
       <section>

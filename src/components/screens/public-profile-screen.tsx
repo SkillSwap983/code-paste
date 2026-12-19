@@ -64,7 +64,7 @@ export function PublicProfileScreen({ profile: p, classes }: { profile: PublicPr
           {classes.length === 0 ? (
             <p className="text-sm text-muted">Nenhuma aula publicada ainda.</p>
           ) : (
-            <ul className="grid gap-3 md:grid-cols-2">
+            <ul className="grid gap-3 lg:grid-cols-2">
               {classes.map((c) => (
                 <li key={c.id}>
                   <ClassRow cls={c} href={`/aulas/${c.id}`} />

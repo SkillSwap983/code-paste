@@ -70,8 +70,24 @@ com o preço em pontos (15/30/50). Nível da conta: Básico 🌱, Intermediário
 - `prefers-reduced-motion` desliga animações.
 - Idioma `pt-BR` no documento.
 
-## Responsividade
+## Responsividade (celular, tablet e web)
 
-Mobile-first. Em telas grandes o app fica numa coluna central de até 480px (como um
-celular), e o login vira um cartão flutuante. A barra inferior some nas telas de
-detalhe (aula, conversa), que têm sua própria ação fixa no rodapé.
+O SkillSwap funciona como app no celular e como site no computador.
+
+![Telas no computador](design/telas-desktop.png)
+
+| Faixa | Largura | Navegação | Conteúdo |
+| --- | --- | --- | --- |
+| Celular | até 767px | Barra inferior (BottomNav) | Coluna única de até 480px |
+| Tablet | `md` 768px+ | Menu lateral só com ícones (80px) | Coluna única mais larga, grades de 2 colunas |
+| Computador | `lg` 1024px+ | Menu lateral completo (256px) com "Criar aula" | Até 1024px; telas de detalhe em 2 colunas |
+
+Padrões para novas telas:
+
+- Envolva a tela em `AppShell`. Blocos com margem própria usam `px-5 md:px-0`.
+- Listas de cards: `grid gap-3 lg:grid-cols-2 xl:grid-cols-3` (cards verticais podem usar `md:grid-cols-2`).
+- Formulários: `md:max-w-2xl`.
+- Telas de detalhe: `lg:grid lg:grid-cols-[1fr_340px] lg:gap-8`, com a ação principal num aside
+  `lg:sticky lg:top-6`. A barra fixa de rodapé do celular leva `md:hidden`.
+- Login: tela dividida no computador (marca e benefícios à esquerda, formulário à direita).
+- A barra inferior some nas telas de detalhe (aula, conversa), que têm ação própria no rodapé.

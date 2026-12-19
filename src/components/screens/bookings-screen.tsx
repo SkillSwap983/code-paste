@@ -116,7 +116,7 @@ export function BookingsScreen({ bookings, pendingId, error, onCancel, onConfirm
             }
           />
         ) : (
-          <ul className="grid gap-3 md:grid-cols-2">
+          <ul className="grid gap-3 lg:grid-cols-2">
             {list.map((b) => (
               <li key={b.id}>
                 <BookingCard

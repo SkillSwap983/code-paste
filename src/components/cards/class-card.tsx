@@ -9,9 +9,9 @@ export function ClassCard({ cls, href }: { cls: ClassVM; href: string }) {
   return (
     <Link
       href={href}
-      className="group block w-56 shrink-0 overflow-hidden rounded-3xl bg-card shadow-card transition hover:-translate-y-0.5"
+      className="group block w-56 shrink-0 overflow-hidden rounded-3xl md:w-auto bg-card shadow-card transition hover:-translate-y-0.5"
     >
-      <div className="relative h-28">
+      <div className="relative h-28 md:h-36">
         <ClassCover category={cls.category} src={cls.coverUrl} className="size-full" emojiClassName="text-5xl" />
         <LevelBadge level={cls.level} className="absolute top-2.5 left-2.5" />
         <PointsBadge points={cls.points} className="absolute right-2.5 bottom-2.5" />

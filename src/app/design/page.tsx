@@ -1,5 +1,11 @@
 import Link from "next/link";
-import { AccountLevelBadge, Badge, Card, LevelBadge, PointsBadge } from "@/components/ui";
+import {
+  AccountLevelBadge,
+  Badge,
+  Card,
+  LevelBadge,
+  PointsBadge,
+} from "@/components/ui";
 import { AppShell } from "@/components/screens";
 import { Showcase } from "./showcase";
 
@@ -41,7 +47,9 @@ export default function DesignPage() {
     <AppShell className="space-y-8 px-5 py-10">
       <header>
         <h1 className="text-3xl font-extrabold">Design system</h1>
-        <p className="text-muted">Mantine + Tailwind, fonte Plus Jakarta Sans, paleta “Lavanda & Mel”.</p>
+        <p className="text-muted">
+          Mantine + Tailwind, fonte Plus Jakarta Sans, paleta “Lavanda & Mel”.
+        </p>
       </header>
 
       <section>
@@ -49,7 +57,10 @@ export default function DesignPage() {
         <ul className="space-y-2">
           {SCREENS.map(([slug, label]) => (
             <li key={slug}>
-              <Link href={`/design/${slug}`} className="block rounded-2xl bg-card px-4 py-3 font-bold shadow-card hover:bg-brand-100">
+              <Link
+                href={`/design/${slug}`}
+                className="block rounded-2xl bg-card px-4 py-3 font-bold shadow-card hover:bg-brand-100"
+              >
                 {label}
               </Link>
             </li>
@@ -61,8 +72,14 @@ export default function DesignPage() {
         <h2 className="mb-3 text-lg font-extrabold">Cores</h2>
         <ul className="grid grid-cols-2 gap-2">
           {COLORS.map(([token, hex, name]) => (
-            <li key={token} className="flex items-center gap-3 rounded-2xl bg-card p-2 shadow-card">
-              <span className="size-10 rounded-xl border border-line" style={{ background: hex }} />
+            <li
+              key={token}
+              className="flex items-center gap-3 rounded-2xl bg-card p-2 shadow-card"
+            >
+              <span
+                className="size-10 rounded-xl border border-line"
+                style={{ background: hex }}
+              />
               <span className="text-xs">
                 <strong className="block text-sm">{name}</strong>
                 {token} · {hex}

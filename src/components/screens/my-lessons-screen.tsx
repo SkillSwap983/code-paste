@@ -40,7 +40,7 @@ export function MyLessonsScreen({ lessons }: { lessons: MyLessonVM[] }) {
             }
           />
         ) : (
-          <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid gap-3 lg:grid-cols-2 xl:grid-cols-3">
             {lessons.map((l) => (
               <li key={l.id}>
                 <Card className="space-y-3 p-4">
