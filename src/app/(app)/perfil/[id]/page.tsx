@@ -14,7 +14,7 @@ export default async function Page({ params }: PageProps<"/perfil/[id]">) {
   const { id } = await params;
   const user = await getSessionUser();
   if (user?.id === id) redirect("/perfil");
-  const [p, lessons] = await Promise.all([getProfile(id), listLessons({ limit: 50 })]);
+  const [p, lessons] = await Promise.all([getProfile(id), listLessons({ mentorId: id, limit: 50 })]);
   if (!p) notFound();
   const s = p.stats;
 
@@ -35,7 +35,7 @@ export default async function Page({ params }: PageProps<"/perfil/[id]">) {
         teaches: p.skills.filter((k) => k.kind === "ensina").map((k) => k.name),
         learns: p.skills.filter((k) => k.kind === "aprende").map((k) => k.name),
       }}
-      classes={lessons.filter((l) => l.mentor_id === id).map((l) => toClassVM(l, s?.learners_count ?? 0))}
+      classes={lessons.map((l) => toClassVM(l, s?.learners_count ?? 0))}
     />
   );
 }
