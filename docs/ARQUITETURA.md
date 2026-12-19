@@ -17,7 +17,7 @@ passa por ele antes de virar código. Mudança aqui = PR com o motivo.
 | 8 | Hospedagem na **Vercel** (plano Hobby) | Cloudflare Pages, Netlify | Integração nativa com Next.js e preview por PR |
 | 9 | Estilo com **Tailwind CSS v4**; design system definido pela thread de UI/UX | CSS puro, outras libs | Padrão do Next, rápido para vários agentes trabalharem juntos |
 | 10 | Testes do banco em SQL rodando num Postgres no CI | Sem testes | O fluxo de pontos é o coração do produto |
-| 11 | Testes end-to-end com **Playwright** contra um **Supabase local** (Docker) no CI (aprovado em 19/12/2026). Proposta no PR: migrações vão para produção por `supabase db push` no merge | Projeto Supabase de homologação; só teste manual | Grátis, isolado, testa login e pontos de verdade sem sujar dados reais |
+| 11 | Testes end-to-end com **Playwright** contra um **Supabase local** (Docker) no CI; migrações vão para produção por `supabase db push` ao mergear na main (ambos aprovados em 19/12/2026) | Projeto Supabase de homologação; só teste manual | Grátis, isolado, testa login e pontos de verdade sem sujar dados reais |
 
 ## Camadas
 
