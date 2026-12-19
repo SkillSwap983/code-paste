@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+/*
+  Tokens visuais provisórios. A thread de UI/UX é dona deste arquivo
+  e vai substituir estas cores, fontes e raios pelo design system final.
+*/
+:root {
+  --background: #f5f3ff;
+  --foreground: #1e1b3a;
+  --primary: #5b2eff;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: system-ui, sans-serif;
+}
