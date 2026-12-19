@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { Search, SearchX } from "lucide-react";
 import { ChipGroup, EmptyState, Input, Segmented } from "@/components/ui";
-import type { ClassLevel } from "@/components/ui/badge";
+import type { ClassLevel } from "@/components/ui/levels";
 import { ClassRow, InstructorRow } from "@/components/cards";
 import { AppShell } from "./app-shell";
 import type { CategoryVM, ClassVM, InstructorVM } from "./types";
