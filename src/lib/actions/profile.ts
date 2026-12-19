@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
+import { authed } from "@/lib/auth";
 import { fail, fromDbError, fromZodError, NOT_LOGGED_IN, ok, type ActionResult } from "@/lib/result";
 import {
   onboardingSchema,
@@ -12,12 +12,6 @@ import {
   type ProfileInput,
   type SkillInput,
 } from "@/lib/validation/profile";
-
-async function authed() {
-  const supabase = await createClient();
-  const { data } = await supabase.auth.getUser();
-  return { supabase, user: data.user };
-}
 
 /** Primeiro acesso: dados do perfil + habilidades. Marca o cadastro como completo por último. */
 export async function completeOnboarding(input: OnboardingInput): Promise<ActionResult> {
