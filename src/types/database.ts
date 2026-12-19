@@ -181,7 +181,24 @@ export type Database = {
       lesson_slots: Table<LessonSlot, "lesson_id" | "starts_at">;
       bookings: Table<Booking, never>;
       point_transactions: Table<PointTransaction, never>;
-      reviews: Table<Review, never>;
+      reviews: Omit<Table<Review, never>, "Relationships"> & {
+        Relationships: [
+          {
+            foreignKeyName: "reviews_reviewer_id_fkey";
+            columns: ["reviewer_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reviews_mentor_id_fkey";
+            columns: ["mentor_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       conversations: Table<Conversation, never>;
       messages: Table<Message, "conversation_id" | "sender_id" | "body", "read_at">;
       reports: Table<Report, "reporter_id" | "reason", "reported_user_id" | "booking_id">;
