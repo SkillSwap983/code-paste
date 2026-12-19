@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isSupabaseConfigured, SUPABASE_KEY, SUPABASE_URL } from "./env";
 
 /** Rotas abertas sem login. */
-const PUBLIC_PATHS = ["/entrar", "/auth"];
+const PUBLIC_PATHS = ["/entrar", "/auth", "/api/cron"]; // /api/cron se protege com CRON_SECRET
 
 /** Renova a sessão a cada requisição e manda quem não está logado para /entrar. */
 export async function updateSession(request: NextRequest) {
