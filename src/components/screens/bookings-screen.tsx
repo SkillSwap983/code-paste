@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CalendarDays, CalendarX2, MessageCircle, Star, Video } from "lucide-react";
 import { Modal, Rating as MRating } from "@mantine/core";
 import { Avatar, Badge, Button, Card, EmptyState, PointsBadge, Segmented, Textarea, TopBar } from "@/components/ui";
+import { BOOKING_STATUS_LABEL, type BookingPermissions } from "@/lib/bookings";
 import type { BookingStatus, LessonFormat } from "@/types/database";
 import { AppShell } from "./app-shell";
 
@@ -24,30 +25,25 @@ export interface MyBookingVM {
   status: BookingStatus;
   confirmedByMe: boolean;
   confirmedByOther: boolean;
-  /** Aprendiz já avaliou esta aula. */
-  reviewed: boolean;
-}
+  /** O que a pessoa pode fazer agora. Vem do backend (bookingPermissions em src/lib/bookings.ts). */
+  permissions: BookingPermissions;
+};
 
 export type BookingAction = "entrar" | "cancelar" | "confirmar" | "falta" | "avaliar";
 
-/** Minutos depois do início em que já dá para registrar falta (espelha report_no_show). */
-export const NO_SHOW_AFTER_MIN = 10;
-
-/** Quais ações cabem a este agendamento agora. Regras espelham as funções do banco. */
+/** Botões do cartão: permissões do backend + "entrar" do início ao fim da aula. */
 export function bookingActions(b: MyBookingVM, now: Date = new Date()): BookingAction[] {
   const start = new Date(b.startsAt).getTime();
   const end = start + b.durationMin * 60_000;
   const t = now.getTime();
-  if (b.status === "agendada") {
-    if (t < start) return ["entrar", "cancelar"];
-    const actions: BookingAction[] = [];
-    if (t <= end) actions.push("entrar");
-    if (!b.confirmedByMe) actions.push("confirmar");
-    if (t >= start + NO_SHOW_AFTER_MIN * 60_000) actions.push("falta");
-    return actions;
-  }
-  if (b.status === "concluida" && b.role === "aprendiz" && !b.reviewed) return ["avaliar"];
-  return [];
+  const actions: BookingAction[] = [];
+  // "Entrar" aparece 15 min antes e some no fim da aula.
+  if (b.status === "agendada" && t >= start - 15 * 60_000 && t <= end) actions.push("entrar");
+  if (b.permissions.canConfirm) actions.push("confirmar");
+  if (b.permissions.canReview) actions.push("avaliar");
+  if (b.permissions.canReportNoShow) actions.push("falta");
+  if (b.permissions.canCancel) actions.push("cancelar");
+  return actions;
 }
 
 /** Próximas = ainda em aberto (agendada). Histórico = encerradas. */
@@ -57,14 +53,11 @@ export function isUpcoming(b: MyBookingVM) {
 
 type StatusTone = "brand" | "success" | "neutral" | "points";
 
-/** Rótulos por status. "expirada" chega com o PR #3 do banco (48 h sem confirmação, pontos voltam ao aprendiz). */
-const STATUS_INFO: Record<BookingStatus | "expirada", { label: string; tone: StatusTone }> = {
-  agendada: { label: "Agendada", tone: "brand" },
-  concluida: { label: "Concluída", tone: "success" },
-  cancelada: { label: "Cancelada", tone: "neutral" },
-  faltou_aprendiz: { label: "Aprendiz faltou", tone: "points" },
-  faltou_mentor: { label: "Mentor faltou", tone: "points" },
-  expirada: { label: "Encerrada sem confirmação", tone: "neutral" },
+const STATUS_TONE: Record<string, StatusTone> = {
+  agendada: "brand",
+  concluida: "success",
+  faltou_aprendiz: "points",
+  faltou_mentor: "points",
 };
 
 export interface BookingsScreenProps {
@@ -206,7 +199,7 @@ function BookingCard({
   const start = new Date(b.startsAt);
   const day = start.toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short" });
   const time = start.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-  const status = STATUS_INFO[b.status] ?? { label: b.status, tone: "neutral" as const };
+  const status = { label: BOOKING_STATUS_LABEL[b.status] ?? b.status, tone: STATUS_TONE[b.status] ?? "neutral" };
   const joinHref = b.format === "videochamada" ? b.meetingUrl : b.conversationId ? `/chat/${b.conversationId}` : null;
 
   return (
