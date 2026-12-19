@@ -29,7 +29,7 @@ export function ChipGroup<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className={cn("-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]", className)}
+      className={cn("-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:px-0", className)}
     >
       <MChipGroup multiple={false} value={value} onChange={(v) => onChange(v as T)}>
         {options.map((opt) => (

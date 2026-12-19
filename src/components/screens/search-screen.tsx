@@ -19,13 +19,23 @@ export interface SearchScreenProps {
 type Tab = "aulas" | "instrutores";
 type LevelFilter = "todos" | ClassLevel;
 
-const normalize = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+const normalize = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase();
 
 /**
  * Busca com filtro local. Para catálogos grandes, a frente de dados pode
  * filtrar no servidor e passar `classes` já filtradas.
  */
-export function SearchScreen({ classes, instructors, categories, initialQuery = "", initialCategory = "todas" }: SearchScreenProps) {
+export function SearchScreen({
+  classes,
+  instructors,
+  categories,
+  initialQuery = "",
+  initialCategory = "todas",
+}: SearchScreenProps) {
   const [query, setQuery] = useState(initialQuery);
   const [tab, setTab] = useState<Tab>("aulas");
   const [level, setLevel] = useState<LevelFilter>("todos");
@@ -40,21 +50,34 @@ export function SearchScreen({ classes, instructors, categories, initialQuery = 
         (c) =>
           (level === "todos" || c.level === level) &&
           (!catName || c.category === catName) &&
-          (!q || normalize(`${c.title} ${c.instructor.name} ${c.category}`).includes(q)),
+          (!q ||
+            normalize(`${c.title} ${c.instructor.name} ${c.category}`).includes(
+              q,
+            )),
       ),
     [classes, level, catName, q],
   );
   const filteredInstructors = useMemo(
-    () => instructors.filter((i) => !q || normalize(`${i.name} ${i.headline}`).includes(q)),
+    () =>
+      instructors.filter(
+        (i) => !q || normalize(`${i.name} ${i.headline}`).includes(q),
+      ),
     [instructors, q],
   );
-  const count = tab === "aulas" ? filteredClasses.length : filteredInstructors.length;
+  const count =
+    tab === "aulas" ? filteredClasses.length : filteredInstructors.length;
 
   return (
     <AppShell>
-      <div className="space-y-4 px-5 pt-10">
-        <h1 className="text-2xl font-extrabold">Buscar habilidades</h1>
-        <form role="search" onSubmit={(e) => e.preventDefault()}>
+      <div className="space-y-4 px-5 pt-10 md:px-0">
+        <h1 className="text-2xl font-extrabold md:text-3xl">
+          Buscar habilidades
+        </h1>
+        <form
+          role="search"
+          onSubmit={(e) => e.preventDefault()}
+          className="md:max-w-2xl"
+        >
           <Input
             type="search"
             aria-label="Buscar habilidades ou instrutores"
@@ -66,6 +89,7 @@ export function SearchScreen({ classes, instructors, categories, initialQuery = 
           />
         </form>
         <Segmented
+          className="md:max-w-sm"
           label="Tipo de resultado"
           value={tab}
           onChange={setTab}
@@ -80,7 +104,13 @@ export function SearchScreen({ classes, instructors, categories, initialQuery = 
               label="Categoria"
               value={category}
               onChange={setCategory}
-              options={[{ value: "todas", label: "Todas" }, ...categories.map((c) => ({ value: c.slug, label: `${c.emoji} ${c.name}` }))]}
+              options={[
+                { value: "todas", label: "Todas" },
+                ...categories.map((c) => ({
+                  value: c.slug,
+                  label: `${c.emoji} ${c.name}`,
+                })),
+              ]}
             />
             <ChipGroup<LevelFilter>
               label="Nível"
@@ -97,7 +127,7 @@ export function SearchScreen({ classes, instructors, categories, initialQuery = 
         )}
       </div>
 
-      <section aria-live="polite" className="px-5 pt-4 pb-4">
+      <section aria-live="polite" className="px-5 pt-4 pb-4 md:px-0 md:pt-6">
         <p className="sr-only">{count} resultados</p>
         {count === 0 ? (
           <EmptyState
@@ -106,7 +136,7 @@ export function SearchScreen({ classes, instructors, categories, initialQuery = 
             text="Tente outra palavra ou remova os filtros. Que tal ensinar essa habilidade e ganhar pontos?"
           />
         ) : tab === "aulas" ? (
-          <ul className="grid gap-3 sm:grid-cols-1">
+          <ul className="grid gap-3 lg:grid-cols-2 xl:grid-cols-3">
             {filteredClasses.map((c) => (
               <li key={c.id}>
                 <ClassRow cls={c} href={`/aulas/${c.id}`} />
@@ -114,7 +144,7 @@ export function SearchScreen({ classes, instructors, categories, initialQuery = 
             ))}
           </ul>
         ) : (
-          <ul className="space-y-3">
+          <ul className="grid gap-3 lg:grid-cols-2 xl:grid-cols-3">
             {filteredInstructors.map((i) => (
               <li key={i.id}>
                 <InstructorRow instructor={i} href={`/perfil/${i.id}`} />
