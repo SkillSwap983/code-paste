@@ -1,23 +1,115 @@
-@import "tailwindcss";
-
 /*
-  Tokens visuais provisórios. A thread de UI/UX é dona deste arquivo
-  e vai substituir estas cores, fontes e raios pelo design system final.
-*/
-:root {
-  --background: #f5f3ff;
-  --foreground: #1e1b3a;
-  --primary: #5b2eff;
+ * SkillSwap — design system (dono: UI/UX).
+ * Componentes: Mantine (tema em src/components/ui/theme.ts).
+ * Layout e espaçamento: utilitários do Tailwind v4 com os tokens abaixo.
+ * Ordem das camadas: o Mantine fica antes dos utilitários, então uma classe
+ * do Tailwind sempre consegue ajustar um componente do Mantine.
+ */
+@layer theme, base, mantine, components, utilities;
+@import "tailwindcss";
+@import "@mantine/core/styles.layer.css";
+
+@theme {
+  /*
+   * Paleta "Lavanda & Mel": violeta calmo (confiança, aprendizado),
+   * mel (pontos, conquista), menta (sucesso) e pêssego (calor humano),
+   * sobre um fundo papel levemente quente em vez de branco frio.
+   * Todo texto sobre fundo passa no contraste WCAG AA (4,5:1).
+   */
+
+  /* Marca: violeta calmo */
+  --color-brand-50: #f6f4ff;
+  --color-brand-100: #eeeafe;
+  --color-brand-200: #ddd5fc;
+  --color-brand-300: #c2b4f8;
+  --color-brand-400: #9f8af1;
+  --color-brand-500: #6549d5; /* primária (botões, links, seleção) */
+  --color-brand-600: #5b3fd0;
+  --color-brand-700: #5338b8;
+  --color-brand-800: #432d93;
+  --color-brand-900: #2f2068;
+  --color-accent: #8e76f2;
+
+  /* Calor humano (decorativo: ilustrações, destaques, avatares) */
+  --color-peach: #ff8b6b;
+  --color-peach-soft: #ffede6;
+
+  /* Texto e superfícies */
+  --color-ink: #22203a; /* texto principal */
+  --color-muted: #67647c; /* texto secundário */
+  --color-subtle: #a9a6ba; /* só ícones/decoração */
+  --color-surface: #fbfaf7; /* fundo do app, papel quente */
+  --color-card: #ffffff;
+  --color-line: #ece9f2;
+
+  /* Estados */
+  --color-success: #0f7a5a;
+  --color-success-bright: #34c79a;
+  --color-success-soft: #e3f6ee;
+  --color-danger: #b4233c;
+  --color-danger-soft: #fde8eb;
+
+  /* Pontos (mel) e níveis */
+  --color-points: #8a4b08;
+  --color-points-soft: #fff1dc;
+  --color-points-star: #f5a524;
+  --color-gold-from: #ffd27a;
+  --color-gold-to: #f5a524;
+  --color-level-basic: #2f6b3a;
+  --color-level-basic-soft: #e4f4e2;
+  --color-level-mid: #7a5a00;
+  --color-level-mid-soft: #fff4cc;
+  --color-level-adv: #5338b8;
+  --color-level-adv-soft: #efeaff;
+
+  /* Tipografia */
+  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+
+  /* Raios */
+  --radius-card: 1.25rem;
+  --radius-sheet: 2rem;
+
+  /* Sombras suaves, tingidas de violeta (nada de cinza duro) */
+  --shadow-card: 0 1px 2px rgb(34 32 58 / 0.04), 0 8px 24px -12px rgb(83 56 184 / 0.14);
+  --shadow-cta: 0 12px 24px -12px rgb(101 73 213 / 0.6);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-primary: var(--primary);
+@utility bg-hero {
+  background-image:
+    radial-gradient(120% 80% at 100% 0%, rgb(255 139 107 / 0.35), transparent 60%),
+    linear-gradient(155deg, #5338b8 0%, #6549d5 45%, #8e76f2 100%);
+}
+@utility bg-cta {
+  background-image: linear-gradient(135deg, #6549d5, #7c63e6);
+}
+@utility bg-gold {
+  background-image: linear-gradient(90deg, var(--color-gold-from), var(--color-gold-to));
+}
+@utility pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom), 0.5rem);
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: system-ui, sans-serif;
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-brand-400);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }

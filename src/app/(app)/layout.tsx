@@ -1,16 +1,16 @@
-import { BottomNav } from "@/components/bottom-nav";
+import { BottomNav } from "@/components/ui/bottom-nav";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 
 /** Casca das telas logadas: coluna de celular + barra inferior. */
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-background">
+    <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-surface">
       {!isSupabaseConfigured && (
-        <p className="bg-yellow-100 p-2 text-center text-xs">
+        <p className="bg-points-soft p-2 text-center text-xs text-points">
           Supabase não configurado: copie .env.example para .env.local (ver README).
         </p>
       )}
-      <main className="flex-1">{children}</main>
+      <div className="flex-1">{children}</div>
       <BottomNav />
     </div>
   );

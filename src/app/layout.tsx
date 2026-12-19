@@ -1,4 +1,7 @@
 import type { Metadata, Viewport } from "next";
+import { ColorSchemeScript, mantineHtmlProps } from "@mantine/core";
+import { UIProvider } from "@/components/ui/provider";
+import { jakarta } from "@/components/ui/fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -9,15 +12,20 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#5b2eff",
+  themeColor: "#6549d5",
   width: "device-width",
   initialScale: 1,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR" className="h-full antialiased">
-      <body className="min-h-full flex flex-col">{children}</body>
+    <html lang="pt-BR" className={`${jakarta.variable} h-full antialiased`} {...mantineHtmlProps}>
+      <head>
+        <ColorSchemeScript forceColorScheme="light" />
+      </head>
+      <body className="flex min-h-full flex-col">
+        <UIProvider>{children}</UIProvider>
+      </body>
     </html>
   );
 }
