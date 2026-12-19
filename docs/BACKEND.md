@@ -1,6 +1,6 @@
-# Backend do SkillSwap (proposta)
+# Backend do SkillSwap
 
-Status: **proposta, aguardando aprovação do SkSw.** Nada abaixo é implementado antes do OK.
+Status: **aprovada pelo SkSw em 19/12/2026.** Mudança aqui = PR com o motivo.
 Complementa `docs/ARQUITETURA.md` (não muda nenhuma decisão aprovada lá).
 
 ## Decisões para aprovar
