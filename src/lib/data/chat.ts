@@ -1,76 +1,41 @@
 import "server-only";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
-import type { Conversation, Message } from "@/types/database";
+import type { Conversation, ConversationListItem, Message } from "@/types/database";
 import type { PersonSummary } from "./bookings";
 import { getSessionUser } from "./profile";
 
 /** Leituras do chat. O RLS só devolve conversas e mensagens de que a pessoa participa. */
 
-export type ConversationItem = Conversation & {
-  other: PersonSummary | null;
-  last_message: Pick<Message, "body" | "sender_id" | "created_at"> | null;
-  unread: number;
-};
+/** Item da lista de conversas: outra pessoa, última mensagem e não lidas (visão conversation_list). */
+export type ConversationItem = ConversationListItem;
 
 export type ConversationDetail = Conversation & { other: PersonSummary | null; messages: Message[] };
 
 const otherOf = (c: Conversation, me: string) => (c.user_a === me ? c.user_b : c.user_a);
 
+/** Lista de conversas em uma consulta. */
 export async function listConversations(limit = 50): Promise<ConversationItem[]> {
   const user = await getSessionUser();
   if (!user) return [];
   const supabase = await createClient();
-  const { data: convs, error } = await supabase
-    .from("conversations")
+  const { data, error } = await supabase
+    .from("conversation_list")
     .select("*")
     .order("last_message_at", { ascending: false })
     .limit(limit);
   if (error) console.error("[db] listConversations", error);
-  if (!convs?.length) return [];
-
-  // Três consultas no total, não uma por conversa: as mensagens recentes de todas as conversas
-  // dão a última mensagem e a contagem de não lidas.
-  const [people, recent] = await Promise.all([
-    supabase.from("profiles").select("id, full_name, avatar_url").in("id", convs.map((c) => otherOf(c, user.id))),
-    supabase
-      .from("messages")
-      .select("conversation_id, body, sender_id, created_at, read_at")
-      .in("conversation_id", convs.map((c) => c.id))
-      .order("created_at", { ascending: false })
-      .limit(1000),
-  ]);
-
-  const peopleMap = new Map((people.data ?? []).map((p) => [p.id, p]));
-  const lastMap = new Map<string, ConversationItem["last_message"]>();
-  const unreadMap = new Map<string, number>();
-  for (const m of recent.data ?? []) {
-    if (!lastMap.has(m.conversation_id)) {
-      lastMap.set(m.conversation_id, { body: m.body, sender_id: m.sender_id, created_at: m.created_at });
-    }
-    if (!m.read_at && m.sender_id !== user.id) unreadMap.set(m.conversation_id, (unreadMap.get(m.conversation_id) ?? 0) + 1);
-  }
-
-  return convs.map((c) => ({
-    ...c,
-    other: peopleMap.get(otherOf(c, user.id)) ?? null,
-    last_message: lastMap.get(c.id) ?? null,
-    unread: unreadMap.get(c.id) ?? 0,
-  }));
+  return data ?? [];
 }
 
-/** Total de mensagens não lidas (para o selo na barra inferior). */
+/** Total de mensagens não lidas (selo na barra inferior). Uma consulta pequena. */
 export async function getUnreadCount(): Promise<number> {
   const user = await getSessionUser();
   if (!user) return 0;
   const supabase = await createClient();
-  const { count, error } = await supabase
-    .from("messages")
-    .select("id", { count: "exact", head: true })
-    .is("read_at", null)
-    .neq("sender_id", user.id);
+  const { data, error } = await supabase.from("conversation_list").select("unread").gt("unread", 0);
   if (error) console.error("[db] getUnreadCount", error);
-  return count ?? 0;
+  return (data ?? []).reduce((sum, c) => sum + c.unread, 0);
 }
 
 /** Conversa com as últimas mensagens (em ordem cronológica). */
