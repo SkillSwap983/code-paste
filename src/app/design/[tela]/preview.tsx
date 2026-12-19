@@ -15,6 +15,9 @@ import {
   type MessageVM,
 } from "@/components/screens";
 import * as mock from "@/components/screens/mock-data";
+import { BookingsScreen } from "@/components/screens/bookings-screen";
+import { OnboardingScreen } from "@/components/screens/onboarding-screen";
+import { mockBookings } from "@/components/screens/mock-bookings";
 
 /** Renderiza cada tela com dados de exemplo para revisão visual. */
 export function Preview({ tela }: { tela: string }) {
@@ -91,6 +94,20 @@ export function Preview({ tela }: { tela: string }) {
             learns={mock.mockLearns}
             history={mock.mockHistory}
           />
+          <BottomNav unreadChats={3} />
+        </>
+      );
+    case "boas-vindas":
+      return (
+        <OnboardingScreen
+          initialName={mock.mockUser.name}
+          categories={mock.mockCategories.map((c, i) => ({ id: i + 1, name: c.name, emoji: c.emoji }))}
+        />
+      );
+    case "agendamentos":
+      return (
+        <>
+          <BookingsScreen bookings={mockBookings} />
           <BottomNav unreadChats={3} />
         </>
       );

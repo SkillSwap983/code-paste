@@ -1,8 +1,11 @@
 import { BottomNav } from "@/components/ui/bottom-nav";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { requireOnboardedUser } from "@/lib/data/profile";
 
 /** Casca das telas logadas: coluna de celular + barra inferior. */
-export default function AppLayout({ children }: LayoutProps<"/">) {
+export default async function AppLayout({ children }: LayoutProps<"/">) {
+  // Sem login vai para /entrar; sem cadastro completo vai para /boas-vindas.
+  await requireOnboardedUser();
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-surface">
       {!isSupabaseConfigured && (
