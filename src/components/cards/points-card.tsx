@@ -1,5 +1,3 @@
-"use client";
-
 import { AccountLevelBadge, ACCOUNT_LEVEL_INFO, ProgressBar } from "@/components/ui";
 import type { CurrentUserVM } from "@/components/screens/types";
 

@@ -30,6 +30,7 @@ export default async function Page() {
       teaches={toSkillVMs(skills, "ensina")}
       learns={toSkillVMs(skills, "aprende")}
       history={transactions.map(toHistoryItemVM)}
+      addSkillHref="/aulas/minhas"
     />
   );
 }
