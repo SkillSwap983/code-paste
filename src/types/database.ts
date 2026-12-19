@@ -9,7 +9,13 @@ export type AccountLevel = "basico" | "intermediario" | "avancado";
 export type LessonLevel = "basica" | "intermediaria" | "avancada";
 export type LessonFormat = "videochamada" | "chat";
 export type SkillKind = "ensina" | "aprende";
-export type BookingStatus = "agendada" | "concluida" | "cancelada" | "faltou_aprendiz" | "faltou_mentor";
+export type BookingStatus =
+  | "agendada"
+  | "concluida"
+  | "cancelada"
+  | "faltou_aprendiz"
+  | "faltou_mentor"
+  | "expirada"; // ninguém confirmou em 48h após o fim: pontos voltam ao aprendiz
 export type PointKind = "bonus_boas_vindas" | "reserva" | "estorno" | "pagamento";
 
 type Table<Row, Required extends keyof Row, Optional extends keyof Row = never> = {
@@ -133,6 +139,34 @@ export type MentorStats = {
   lessons_published: number;
 };
 
+/** Visão lesson_catalog: aula ativa pronta para o catálogo (uma consulta). */
+export type LessonCatalogItem = Omit<Lesson, "meeting_url" | "is_active" | "updated_at"> & {
+  mentor_name: string;
+  mentor_avatar_url: string | null;
+  mentor_level: AccountLevel;
+  mentor_avg_rating: number;
+  mentor_review_count: number;
+  category_slug: string;
+  category_name: string;
+  category_icon: string;
+  next_slot_at: string | null;
+  open_slots: number;
+};
+
+/** Visão conversation_list: conversa com a outra pessoa, última mensagem e não lidas. */
+export type ConversationListItem = {
+  id: string;
+  last_message_at: string;
+  created_at: string;
+  other_id: string;
+  other_name: string;
+  other_avatar_url: string | null;
+  last_body: string | null;
+  last_sender_id: string | null;
+  last_created_at: string | null;
+  unread: number;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -147,7 +181,24 @@ export type Database = {
       lesson_slots: Table<LessonSlot, "lesson_id" | "starts_at">;
       bookings: Table<Booking, never>;
       point_transactions: Table<PointTransaction, never>;
-      reviews: Table<Review, never>;
+      reviews: Omit<Table<Review, never>, "Relationships"> & {
+        Relationships: [
+          {
+            foreignKeyName: "reviews_reviewer_id_fkey";
+            columns: ["reviewer_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reviews_mentor_id_fkey";
+            columns: ["mentor_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       conversations: Table<Conversation, never>;
       messages: Table<Message, "conversation_id" | "sender_id" | "body", "read_at">;
       reports: Table<Report, "reporter_id" | "reason", "reported_user_id" | "booking_id">;
@@ -156,6 +207,8 @@ export type Database = {
     Views: {
       user_balances: { Row: { user_id: string; balance: number }; Relationships: [] };
       mentor_stats: { Row: MentorStats; Relationships: [] };
+      lesson_catalog: { Row: LessonCatalogItem; Relationships: [] };
+      conversation_list: { Row: ConversationListItem; Relationships: [] };
     };
     Functions: {
       book_slot: { Args: { p_slot_id: string; p_format?: LessonFormat; p_questions?: string }; Returns: string };

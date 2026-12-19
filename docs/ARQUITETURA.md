@@ -15,7 +15,7 @@ passa por ele antes de virar código. Mudança aqui = PR com o motivo.
 | 6 | Login **sem senha**: link mágico por e-mail + Google | E-mail e senha; Apple | Menos suporte (esqueci a senha), Apple exige conta paga |
 | 7 | Videochamada por **link externo** (Google Meet / Jitsi) | Vídeo próprio (WebRTC, Daily, Agora) | Custo zero e nada para desenvolver |
 | 8 | Hospedagem na **Vercel** (plano Hobby) | Cloudflare Pages, Netlify | Integração nativa com Next.js e preview por PR |
-| 9 | Estilo com **Tailwind CSS v4**; design system definido pela thread de UI/UX | CSS puro, outras libs | Padrão do Next, rápido para vários agentes trabalharem juntos |
+| 9 | Componentes com **Mantine v9** (escolha do SkSw em 19/12) + **Tailwind CSS v4** para layout e espaçamento. Tema em `src/components/ui/theme.ts`, tokens em `globals.css`; o Mantine fica numa camada CSS antes dos utilitários do Tailwind. Guia em `docs/DESIGN.md` | Componentes próprios só com Tailwind; shadcn/ui | Componentes acessíveis prontos (foco, teclado, aria), menos código para os agentes manterem |
 | 10 | Testes do banco em SQL rodando num Postgres no CI | Sem testes | O fluxo de pontos é o coração do produto |
 | 11 | Testes end-to-end com **Playwright** contra um **Supabase local** (Docker) no CI; migrações vão para produção por `supabase db push` ao mergear na main (ambos aprovados em 19/12/2026) | Projeto Supabase de homologação; só teste manual | Grátis, isolado, testa login e pontos de verdade sem sujar dados reais |
 
@@ -60,6 +60,7 @@ Supabase
 | `confirm_booking(agendamento)` | Cada um, depois do horário | Quando os dois confirmam, o mentor recebe |
 | `report_no_show(agendamento)` | Cada um, 10 min após o início | Falta do aprendiz: mentor recebe. Falta do mentor: aprendiz recebe de volta |
 | `submit_review(agendamento, nota, comentário)` | Aprendiz | Avalia e recalcula o nível do mentor |
+| `settle_stale_bookings()` | pg_cron, a cada 30 min (o app não chama) | 48h após o fim da aula sem resolução: se alguém confirmou, mentor recebe; se ninguém, status `expirada` e aprendiz recebe de volta (aprovado em 19/12/2026) |
 
 Regras de nível (provisórias): Intermediário = 5 h dadas, 3 aulas publicadas, nota ≥ 4,0.
 Avançado = 20 h, 6 aulas, nota ≥ 4,5. O nível só sobe.
@@ -74,8 +75,10 @@ src/
       inicio/ buscar/ aulas/[id]/ chat/ chat/[id]/ perfil/ perfil/[id]/ agendamentos/
     auth/callback/        retorno do login
     manifest.ts           PWA
-  components/             componentes de tela
-  components/ui/          design system (UI/UX)
+  components/ui/          design system (UI/UX): tema Mantine, botões, campos, etiquetas...
+  components/cards/       cards de domínio (aula, instrutor, conversa, pontos)
+  components/screens/     telas só de apresentação (dados por props) + mock-data.ts
+  app/design/             vitrine do design system e prévia das telas
   lib/supabase/           clientes do Supabase (browser, server, proxy)
   lib/points.ts           constantes espelhadas do banco
   types/database.ts       tipos do banco
