@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "eslint",
     "db:test": "bash scripts/db-test.sh",
-    "typecheck": "next typegen && tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit",
+    "e2e": "playwright test",
+    "e2e:local": "bash scripts/e2e-local.sh"
   },
   "dependencies": {
     "@mantine/core": "^9.9.1",
@@ -24,6 +26,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/nodemailer": "^8.0.2",
@@ -31,6 +34,7 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
+    "supabase": "^3.7.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
   }

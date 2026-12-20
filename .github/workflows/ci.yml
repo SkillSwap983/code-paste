@@ -36,3 +36,24 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: bash scripts/db-test.sh
+
+  e2e:
+    name: Testes end-to-end (Supabase local)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # sobe Supabase local (Docker), aplica as migrações, faz o build e roda o Playwright
+      - run: npm run e2e:local
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: relatorio-playwright
+          path: playwright-report/
+          retention-days: 7

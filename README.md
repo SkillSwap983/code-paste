@@ -25,10 +25,9 @@ Sem o `.env.local` o app abre mesmo assim, com um aviso, para quem só mexe no v
 | `npm run lint` | ESLint |
 | `npm run typecheck` | Gera os tipos de rota e roda o TypeScript |
 | `npm run build` | Build de produção |
+| `npm run e2e:local` | Sobe um Supabase local (Docker), aplica as migrações e roda os testes end-to-end com Playwright |
 | `npm run db:test` | Aplica as migrações num Postgres local descartável e testa o fluxo de pontos (precisa de `DATABASE_URL`) |
 
 ## Deploy
 
-Vercel (plano Hobby) ligada a este repositório: cada PR ganha um link de preview. Configure as mesmas
-variáveis do `.env.local` no projeto da Vercel. O workflow `supabase-keepalive` evita que o Supabase
-gratuito pause; ele precisa dos secrets `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY` no GitHub.
+Passo a passo de Vercel, Supabase e login em [docs/DEPLOY.md](docs/DEPLOY.md).

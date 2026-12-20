@@ -25,7 +25,10 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
   - Backend: Server Actions, Route Handlers, `src/lib/` (exceto `src/lib/supabase/` sem combinar).
   - Frontend: páginas em `src/app/`, componentes em `src/components/`.
   - UI/UX: `src/app/globals.css`, `src/components/ui/`, layout visual das telas.
+  - QA/DevOps: `e2e/`, `playwright.config.ts`, `.github/workflows/`, `supabase/config.jsonc`, `vercel.json`, `scripts/`, `docs/DEPLOY.md`.
 - Nunca edite uma migração já mergeada: crie uma nova. Atualize `src/types/database.ts` no mesmo PR.
 - Pontos e agendamentos só mudam pelas funções do banco (`supabase.rpc`). Nada de escrever no extrato pelo app.
 - Textos da interface em português do Brasil.
 - Antes do PR: `npm run lint`, `npm run typecheck`, `npm run build` e, se mexeu no banco, `npm run db:test`.
+  Com Docker, rode também `npm run e2e:local` (o CI roda de qualquer jeito). Mudou uma tela coberta
+  por teste E2E? Atualize o teste no mesmo PR.
