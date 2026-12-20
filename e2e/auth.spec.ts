@@ -9,7 +9,7 @@ test.describe("Login", () => {
     await expect(page.getByRole("heading", { name: "SkillSwap" })).toBeVisible();
   });
 
-  test("link mágico por e-mail: cadastra, entra e ganha acesso às telas logadas", async ({ page }) => {
+  test("link mágico por e-mail: cadastra, passa pelo primeiro acesso e entra nas telas logadas", async ({ page }) => {
     const email = uniqueEmail("aprendiz");
 
     await page.goto("/entrar?next=/perfil");
@@ -17,11 +17,36 @@ test.describe("Login", () => {
     await page.getByRole("button", { name: "Receber link de acesso" }).click();
     await expect(page.getByText(`Enviamos um link de acesso para ${email}`)).toBeVisible();
 
+    // usuário novo cai no primeiro acesso antes de qualquer tela logada
     await page.goto(await waitForLoginLink(email));
-    await expect(page).toHaveURL(/\/perfil$/);
+    await expect(page).toHaveURL(/\/boas-vindas$/);
 
-    // logado, /entrar manda para o início
+    // passo 1: sobre você
+    await page.getByLabel("Seu nome").fill("Ana Teste");
+    await page.getByLabel("Curso").fill("ADS");
+    await page.getByRole("button", { name: "Continuar" }).click();
+
+    // passo 2: o que ensina (pode pular)
+    await expect(page.getByRole("heading", { name: "O que você ensina" })).toBeVisible();
+    await page.getByRole("button", { name: "Pular por agora" }).click();
+
+    // passo 3: o que quer aprender
+    await expect(page.getByRole("heading", { name: "O que quer aprender" })).toBeVisible();
+    await page.getByLabel("Habilidade", { exact: true }).fill("Violão");
+    await page.getByRole("button", { name: "Adicionar habilidade" }).click();
+    await expect(page.getByRole("list", { name: "Habilidades adicionadas" })).toContainText("Violão");
+    await page.getByRole("button", { name: "Começar a usar" }).click();
+
+    // cadastro completo: vai para o início e as telas logadas abrem sem voltar ao primeiro acesso
+    await expect(page).toHaveURL(/\/inicio$/);
+    await page.goto("/perfil");
+    await expect(page).toHaveURL(/\/perfil$/);
+    await expect(page.getByText("Ana Teste").first()).toBeVisible();
+
+    // logado e com cadastro completo: /entrar e /boas-vindas mandam para o início
     await page.goto("/entrar");
+    await expect(page).toHaveURL(/\/inicio$/);
+    await page.goto("/boas-vindas");
     await expect(page).toHaveURL(/\/inicio$/);
   });
 

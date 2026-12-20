@@ -21,6 +21,11 @@ const SCREENS = [
   ["chat", "Lista de conversas"],
   ["conversa", "Conversa"],
   ["perfil", "Perfil (Ensina / Aprende / Histórico)"],
+  ["boas-vindas", "Primeiro acesso (cadastro em 3 passos)"],
+  ["agendamentos", "Meus agendamentos (próximas e histórico)"],
+  ["editar-perfil", "Editar perfil e habilidades"],
+  ["nova-aula", "Nova aula (mentor)"],
+  ["horarios", "Horários da aula (mentor)"],
 ] as const;
 
 const COLORS = [

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import { ColorSchemeScript, mantineHtmlProps } from "@mantine/core";
 import { UIProvider } from "@/components/ui/provider";
 import { jakarta } from "@/components/ui/fonts";
@@ -25,6 +26,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="flex min-h-full flex-col">
         <UIProvider>{children}</UIProvider>
+        <Analytics />
       </body>
     </html>
   );
