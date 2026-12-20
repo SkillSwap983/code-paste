@@ -17,6 +17,7 @@ passa por ele antes de virar código. Mudança aqui = PR com o motivo.
 | 8 | Hospedagem na **Vercel** (plano Hobby) | Cloudflare Pages, Netlify | Integração nativa com Next.js e preview por PR |
 | 9 | Componentes com **Mantine v9** (escolha do SkSw em 19/12) + **Tailwind CSS v4** para layout e espaçamento. Tema em `src/components/ui/theme.ts`, tokens em `globals.css`; o Mantine fica numa camada CSS antes dos utilitários do Tailwind. Guia em `docs/DESIGN.md` | Componentes próprios só com Tailwind; shadcn/ui | Componentes acessíveis prontos (foco, teclado, aria), menos código para os agentes manterem |
 | 10 | Testes do banco em SQL rodando num Postgres no CI | Sem testes | O fluxo de pontos é o coração do produto |
+| 11 | Testes end-to-end com **Playwright** contra um **Supabase local** (Docker) no CI; migrações vão para produção por `supabase db push` ao mergear na main (ambos aprovados em 19/12/2026) | Projeto Supabase de homologação; só teste manual | Grátis, isolado, testa login e pontos de verdade sem sujar dados reais |
 
 ## Camadas
 
